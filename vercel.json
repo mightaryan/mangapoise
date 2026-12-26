@@ -3,18 +3,18 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/index.ts": {
+    "api/index.mjs": {
       "includeFiles": "server/seed-catalog.json.gz"
     }
   },
   "rewrites": [
     {
       "source": "/api",
-      "destination": "/api/index.ts?__vp="
+      "destination": "/api/index.mjs?__vp="
     },
     {
       "source": "/api/(.*)",
-      "destination": "/api/index.ts?__vp=$1"
+      "destination": "/api/index.mjs?__vp=$1"
     },
     {
       "source": "/((?!api(?:/|$)|assets/|favicon\\.svg|manifest\\.webmanifest).*)",

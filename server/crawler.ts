@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
 import { EventEmitter } from 'node:events';
 import type {
   ChapterPage,
@@ -52,12 +53,21 @@ import { prefetchImageUrls } from './imgProxy.ts';
 const IS_SERVERLESS = Boolean(
   process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY
 );
+let runtimeDir = process.cwd();
+try {
+  runtimeDir = path.dirname(fileURLToPath(import.meta.url));
+} catch {
+  // Ignore if unavailable
+}
 const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
 const CATALOG_FILE = path.join(DATA_DIR, 'catalog.json');
 const CHAPTERS_FILE = path.join(DATA_DIR, 'chapters.json');
 const SEED_CANDIDATES = [
   path.resolve(process.cwd(), 'server', 'seed-catalog.json.gz'),
   path.resolve(process.cwd(), 'seed-catalog.json.gz'),
+  path.resolve(runtimeDir, 'seed-catalog.json.gz'),
+  path.resolve(runtimeDir, 'server', 'seed-catalog.json.gz'),
+  path.resolve(runtimeDir, '..', 'server', 'seed-catalog.json.gz'),
 ];
 
 interface ChapterCacheEntry {
