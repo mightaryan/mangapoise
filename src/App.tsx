@@ -6,6 +6,7 @@ import { Header } from './components/Header.tsx';
 import { MangaLogo } from './components/MangaLogo.tsx';
 import { MobileBottomNav } from './components/MobileBottomNav.tsx';
 import { SettingsModal } from './components/SettingsModal.tsx';
+import { Snowfall } from './components/Snowfall.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 
 const BrowsePage = lazy(() =>
@@ -55,6 +56,7 @@ const AppShell: React.FC = () => {
         </div>
       )}
 
+      {!isReader && <Snowfall />}
       {!isReader && <Header />}
 
       <div className={`relative z-10 flex-1 ${!isReader ? 'pb-20 md:pb-0' : ''}`}>

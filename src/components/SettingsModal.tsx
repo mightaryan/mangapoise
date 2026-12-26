@@ -323,6 +323,25 @@ export const SettingsModal: React.FC = () => {
                       <ChevronRight className="h-4 w-4" />
                     </span>
                   </button>
+                  <div className="flex items-center justify-between px-4 py-3">
+                    <div>
+                      <div className="text-sm font-semibold text-[var(--mp-text)]">
+                        Snowfall effect
+                      </div>
+                      <div className="text-xs text-[var(--mp-text-muted)]">
+                        Gentle snow drifting across the background
+                      </div>
+                    </div>
+                    <ToggleSwitch
+                      checked={settings.display.snowfall !== false}
+                      onChange={() =>
+                        updateSettings((p) => ({
+                          ...p,
+                          display: { ...p.display, snowfall: !(p.display.snowfall !== false) },
+                        }))
+                      }
+                    />
+                  </div>
                 </div>
               </div>
 

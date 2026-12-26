@@ -9,6 +9,8 @@ import {
   ChevronRight,
   ChevronUp,
   Copy,
+  Eye,
+  EyeOff,
   Globe,
   ListPlus,
   MessageSquare,
@@ -20,6 +22,7 @@ import {
 import type { CollectionItem, UnifiedChapter, UnifiedSeries } from '../../shared/types.ts';
 import { useApp, type ReactionId } from '../context/AppContext.tsx';
 import { formatCompactCount, formatRelativeTime, getLangFlag } from '../lib/time.ts';
+import { isAdult18Plus } from '../lib/adult.ts';
 import { StarRatingRow } from '../components/MangaCard.tsx';
 
 const REACTION_OPTIONS: Array<{ id: ReactionId; emoji: string; label: string; weight: number }> = [
@@ -101,6 +104,7 @@ export const SeriesPage: React.FC = () => {
   const [showAltTitles, setShowAltTitles] = useState(false);
   const [showFullDesc, setShowFullDesc] = useState(false);
   const [showExtraMeta, setShowExtraMeta] = useState(false);
+  const [coverRevealed, setCoverRevealed] = useState(false);
   const [rateOpen, setRateOpen] = useState(false);
 
   // Chapter filters & pagination
@@ -139,6 +143,7 @@ export const SeriesPage: React.FC = () => {
     setChPage(1);
     setLangFilter('All');
     setChQuery('');
+    setCoverRevealed(false);
     void fetchDetail();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [id]);
@@ -253,17 +258,53 @@ export const SeriesPage: React.FC = () => {
           {/* Left Hero Main */}
           <div className="min-w-0 lg:col-span-8 space-y-5">
             <div className="flex flex-col gap-5 sm:gap-6 sm:flex-row min-w-0">
-              {/* Cover */}
-              <div className="mx-auto w-44 shrink-0 sm:mx-0 sm:w-52">
-                <div className="liquid-glass-card overflow-hidden rounded-2xl aspect-[2/3]">
-                  <img
-                    src={series.coverUrl}
-                    alt={series.title}
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="mp-card-sheen" />
-                </div>
-              </div>
+              {/* Cover with 18+ blur protection */}
+              {(() => {
+                const adult18 = isAdult18Plus(series);
+                const blurred = adult18 && !coverRevealed;
+                return (
+                  <div className="mx-auto w-44 shrink-0 sm:mx-0 sm:w-52">
+                    <div className="liquid-glass-card overflow-hidden rounded-2xl aspect-[2/3]">
+                      <img
+                        src={series.coverUrl}
+                        alt={series.title}
+                        className={`h-full w-full object-cover transition-all duration-500 ${
+                          blurred ? 'blur-xl scale-110 brightness-[0.6]' : ''
+                        }`}
+                      />
+                      <div className="mp-card-sheen" />
+                      {adult18 && (
+                        <span className="absolute left-2.5 top-2.5 z-10 rounded-md bg-rose-500/90 px-2 py-0.5 text-[11px] font-extrabold text-white border border-rose-300/40 shadow">
+                          18+
+                        </span>
+                      )}
+                      {blurred && (
+                        <button
+                          type="button"
+                          onClick={() => setCoverRevealed(true)}
+                          className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-1.5 bg-black/25 text-white transition hover:bg-black/15"
+                        >
+                          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/45 border border-white/25 backdrop-blur-md">
+                            <Eye className="h-5 w-5" />
+                          </span>
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider">
+                            Tap to reveal
+                          </span>
+                        </button>
+                      )}
+                      {adult18 && coverRevealed && (
+                        <button
+                          type="button"
+                          onClick={() => setCoverRevealed(false)}
+                          className="absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-md bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md border border-white/15"
+                        >
+                          <EyeOff className="h-3 w-3" /> Hide
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Metadata + Actions */}
               <div className="min-w-0 flex-1 space-y-3">
@@ -281,9 +322,15 @@ export const SeriesPage: React.FC = () => {
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                     {series.status}
                   </span>
-                  <span className="rounded-md liquid-glass-pill px-2.5 py-0.5 font-semibold text-[var(--mp-text-muted)]">
-                    {series.contentRating}
-                  </span>
+                  {isAdult18Plus(series) ? (
+                    <span className="rounded-md bg-rose-500/85 px-2.5 py-0.5 font-extrabold text-white border border-rose-300/40">
+                      18+
+                    </span>
+                  ) : (
+                    <span className="rounded-md liquid-glass-pill px-2.5 py-0.5 font-semibold text-[var(--mp-text-muted)]">
+                      {series.contentRating}
+                    </span>
+                  )}
                 </div>
 
                 {/* Title */}
@@ -387,6 +434,7 @@ export const SeriesPage: React.FC = () => {
                         coverUrl: series.coverUrl,
                         type: series.type,
                         latestChapter: series.latestChapter,
+                        isAdult: isAdult18Plus(series),
                       })
                     }
                     className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
@@ -948,34 +996,44 @@ export const SeriesPage: React.FC = () => {
               </div>
 
               <div className="space-y-3">
-                {visibleRecs.map((rec) => (
-                  <Link
-                    key={rec.id}
-                    to={`/series/${rec.id}`}
-                    className="flex items-center gap-3 rounded-xl p-1.5 transition hover:bg-[var(--mp-surface-hover)]"
-                  >
-                    <img
-                      src={rec.coverUrl}
-                      alt={rec.title}
-                      className="h-16 w-12 shrink-0 rounded-lg object-cover"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="line-clamp-2 text-xs font-bold text-[var(--mp-text)]">
-                        {rec.title}
-                      </div>
-                      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[var(--mp-text-muted)]">
-                        <span>{rec.type}</span>
-                        {rec.latestChapter && (
-                          <>
-                            <span>·</span>
-                            <span className="text-[var(--mp-accent)] font-semibold">{rec.latestChapter}</span>
-                          </>
+                {visibleRecs.map((rec) => {
+                  const recAdult = isAdult18Plus(rec);
+                  return (
+                    <Link
+                      key={rec.id}
+                      to={`/series/${rec.id}`}
+                      className="flex items-center gap-3 rounded-xl p-1.5 transition hover:bg-[var(--mp-surface-hover)]"
+                    >
+                      <div className="relative h-16 w-12 shrink-0 overflow-hidden rounded-lg">
+                        <img
+                          src={rec.coverUrl}
+                          alt={rec.title}
+                          className={`h-full w-full object-cover ${recAdult ? 'blur-md scale-110' : ''}`}
+                        />
+                        {recAdult && (
+                          <span className="absolute left-0.5 top-0.5 rounded bg-rose-500/90 px-1 py-0 text-[9px] font-extrabold text-white">
+                            18+
+                          </span>
                         )}
                       </div>
-                      <StarRatingRow rating={rec.rating} />
-                    </div>
-                  </Link>
-                ))}
+                      <div className="min-w-0 flex-1">
+                        <div className="line-clamp-2 text-xs font-bold text-[var(--mp-text)]">
+                          {rec.title}
+                        </div>
+                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[var(--mp-text-muted)]">
+                          <span>{rec.type}</span>
+                          {rec.latestChapter && (
+                            <>
+                              <span>·</span>
+                              <span className="text-[var(--mp-accent)] font-semibold">{rec.latestChapter}</span>
+                            </>
+                          )}
+                        </div>
+                        <StarRatingRow rating={rec.rating} />
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
             </div>
 

@@ -233,11 +233,18 @@ export const LibraryPage: React.FC = () => {
                       <img
                         src={b.coverUrl}
                         alt={b.title}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                        className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04] ${
+                          b.isAdult ? 'blur-xl scale-110 brightness-[0.65]' : ''
+                        }`}
                       />
                       <span className="absolute left-2 top-2 rounded-md bg-black/65 px-2 py-0.5 text-[11px] font-semibold text-white">
                         {b.type}
                       </span>
+                      {b.isAdult && (
+                        <span className="absolute right-2 top-2 rounded-md bg-rose-500/90 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                          18+
+                        </span>
+                      )}
                     </div>
                     <div className="mt-2 flex items-center justify-between text-xs">
                       <span className="font-semibold text-[var(--mp-accent)]">

@@ -25,6 +25,7 @@ export interface UserSettings {
     customAccent: string;
     customBg: string;
     glassMode: GlassIntensity;
+    snowfall: boolean;
     homeSections: HomeSectionsConfig;
   };
   showComments: boolean;
@@ -36,6 +37,7 @@ export interface BookmarkItem {
   coverUrl: string;
   type: MangaType;
   latestChapter?: string;
+  isAdult?: boolean;
   addedAt: string;
 }
 
@@ -70,7 +72,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   contentFilter: {
     Safe: true,
     Suggestive: true,
-    Erotica: false,
+    Erotica: true,
     Pornographic: false,
   },
   types: {
@@ -90,6 +92,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
     customAccent: '#2f80ed',
     customBg: '#0c1018',
     glassMode: 'liquid',
+    snowfall: true,
     homeSections: {
       popular: true,
       shareBanner: true,
@@ -131,7 +134,7 @@ interface AppContextValue {
   installPromptEvent: any;
 }
 
-const SETTINGS_KEY = 'mangapulse_settings_v1';
+const SETTINGS_KEY = 'mangapulse_settings_v2';
 const USER_DATA_KEY = 'mangapulse_user_v1';
 
 const AppContext = createContext<AppContextValue | null>(null);

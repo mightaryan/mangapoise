@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, Star } from 'lucide-react';
+import { Bookmark, Eye, EyeOff, Star } from 'lucide-react';
 import type { UnifiedSeries } from '../../shared/types.ts';
 import { useApp } from '../context/AppContext.tsx';
+import { isAdult18Plus } from '../lib/adult.ts';
 import { formatRelativeTime } from '../lib/time.ts';
 
 interface Props {
@@ -35,8 +36,12 @@ export const StarRatingRow: React.FC<{ rating: number }> = ({ rating }) => {
 
 export const MangaCard: React.FC<Props> = ({ series }) => {
   const { bookmarks, history } = useApp();
+  const [revealed, setRevealed] = useState(false);
+
   const isBookmarked = Boolean(bookmarks[series.id]);
   const progress = history[series.id];
+  const adult18 = isAdult18Plus(series);
+  const isBlurred = adult18 && !revealed;
 
   return (
     <Link to={`/series/${series.id}`} className="group block focus:outline-none">
@@ -46,26 +51,70 @@ export const MangaCard: React.FC<Props> = ({ series }) => {
           alt={series.title}
           loading="lazy"
           decoding="async"
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+          className={`h-full w-full object-cover transition-all duration-500 ${
+            isBlurred ? 'blur-xl scale-110 brightness-[0.6]' : 'group-hover:scale-[1.04]'
+          }`}
         />
         <div className="mp-card-sheen" />
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
 
-        <div className="absolute left-2 top-2">
+        {/* Top-left Type + 18+ Badge */}
+        <div className="absolute left-2 top-2 z-10 flex items-center gap-1">
           <span className="rounded-md bg-black/65 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-md border border-white/15">
             {series.type}
           </span>
+          {adult18 && (
+            <span className="rounded-md bg-rose-500/90 px-1.5 py-0.5 text-[10px] font-extrabold text-white backdrop-blur-md border border-rose-300/40 shadow">
+              18+
+            </span>
+          )}
         </div>
 
         {isBookmarked && (
-          <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-md bg-[var(--mp-accent)] text-white shadow">
+          <span className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-md bg-[var(--mp-accent)] text-white shadow">
             <Bookmark className="h-3 w-3 fill-current" />
           </span>
         )}
 
-        {progress && (
-          <div className="absolute bottom-2 left-2 right-2">
+        {/* 18+ Blur Overlay */}
+        {isBlurred && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setRevealed(true);
+            }}
+            aria-label={`Reveal 18+ cover for ${series.title}`}
+            className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-1.5 bg-black/25 text-white transition hover:bg-black/15"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/45 border border-white/25 backdrop-blur-md">
+              <Eye className="h-4 w-4" />
+            </span>
+            <span className="text-[10px] font-extrabold tracking-wider uppercase drop-shadow">
+              Tap to reveal
+            </span>
+          </button>
+        )}
+
+        {/* Hide button once 18+ cover is revealed */}
+        {adult18 && revealed && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setRevealed(false);
+            }}
+            className="absolute bottom-2 right-2 z-10 inline-flex items-center gap-1 rounded-md bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md border border-white/15 hover:bg-black/90"
+          >
+            <EyeOff className="h-2.5 w-2.5" /> Hide
+          </button>
+        )}
+
+        {progress && !isBlurred && (
+          <div className="absolute bottom-2 left-2 right-14">
             <span className="inline-flex items-center rounded-md bg-[var(--mp-accent)]/90 px-2 py-0.5 text-[10px] font-bold text-white shadow backdrop-blur-md">
               Continue Ch.{progress.chapter}
             </span>

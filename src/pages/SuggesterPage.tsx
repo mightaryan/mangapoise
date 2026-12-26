@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import type { MangaType, SuggestionMatch } from '../../shared/types.ts';
 import { useApp } from '../context/AppContext.tsx';
-import { StarRatingRow } from '../components/MangaCard.tsx';
+import { isAdult18Plus } from '../lib/adult.ts';
+import { MangaCard } from '../components/MangaCard.tsx';
 
 const MOOD_GENRES = [
   'Action',
@@ -333,12 +334,19 @@ export const SuggesterPage: React.FC = () => {
                 <img
                   src={spotlight.series.coverUrl}
                   alt={spotlight.series.title}
-                  className="h-full w-full object-cover"
+                  className={`h-full w-full object-cover ${
+                    isAdult18Plus(spotlight.series) ? 'blur-xl scale-110 brightness-[0.65]' : ''
+                  }`}
                 />
                 <div className="mp-card-sheen" />
                 <span className="absolute left-2.5 top-2.5 rounded-full bg-[var(--mp-accent)] px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow">
                   {spotlight.matchScore}% Match
                 </span>
+                {isAdult18Plus(spotlight.series) && (
+                  <span className="absolute right-2.5 top-2.5 rounded-md bg-rose-500/90 px-2 py-0.5 text-[10px] font-extrabold text-white border border-rose-300/40 shadow">
+                    18+
+                  </span>
+                )}
               </div>
             </Link>
 
@@ -451,40 +459,15 @@ export const SuggesterPage: React.FC = () => {
           </div>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 mp-grid-perf">
             {rest.map(({ series, matchScore, reasons }) => (
-              <Link
-                key={series.id}
-                to={`/series/${encodeURIComponent(series.id)}`}
-                className="group block focus:outline-none"
-              >
-                <div className="liquid-glass-card overflow-hidden rounded-xl aspect-[2/3]">
-                  <img
-                    src={series.coverUrl}
-                    alt={series.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                  />
-                  <div className="mp-card-sheen" />
-                  <span className="absolute left-2 top-2 rounded-md bg-[var(--mp-accent)]/90 px-2 py-0.5 text-[10px] font-extrabold text-white shadow backdrop-blur-md">
-                    {matchScore}% Match
-                  </span>
-                  <span className="absolute right-2 top-2 rounded-md bg-black/65 px-1.5 py-0.5 text-[10px] font-semibold text-white border border-white/15">
-                    {series.type}
-                  </span>
-                </div>
-                <div className="mt-2 flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[var(--mp-accent)]">
-                    {series.latestChapter || 'Ch.1+'}
-                  </span>
-                  <span className="text-[11px] text-amber-400">★ {series.rating.toFixed(1)}</span>
-                </div>
-                <h3 className="mt-0.5 line-clamp-2 text-[13px] font-bold leading-snug text-[var(--mp-text)] group-hover:text-[var(--mp-accent)]">
-                  {series.title}
-                </h3>
-                <StarRatingRow rating={series.rating} />
+              <div key={series.id} className="relative">
+                <MangaCard series={series} />
+                <span className="pointer-events-none absolute right-2 top-2 z-10 rounded-md bg-[var(--mp-accent)]/90 px-1.5 py-0.5 text-[10px] font-extrabold text-white shadow">
+                  {matchScore}%
+                </span>
                 <p className="mt-0.5 truncate text-[11px] text-[var(--mp-text-muted)]">
                   {reasons[0]}
                 </p>
-              </Link>
+              </div>
             ))}
           </div>
         </section>
