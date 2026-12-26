@@ -258,12 +258,13 @@ export const ReaderPage: React.FC = () => {
     <div ref={containerRef} className="relative min-h-screen bg-[#07090e] text-[var(--mp-text)]">
       {/* Top Floating Liquid Glass Reader Bar */}
       <header
-        className={`fixed inset-x-0 top-0 z-40 bg-gradient-to-b from-[#07090e]/90 via-[#07090e]/50 to-transparent pt-3 pb-2 transition-transform duration-300 ${
+        className={`fixed inset-x-0 top-0 z-40 bg-gradient-to-b from-[#07090e]/90 via-[#07090e]/50 to-transparent px-2.5 pt-2.5 pb-2 transition-transform duration-300 sm:px-4 sm:pt-3 ${
           hudVisible ? 'translate-y-0' : '-translate-y-full'
         }`}
       >
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 rounded-full liquid-glass-strong px-3 py-2 mx-3 sm:mx-auto">
-          <div className="flex min-w-0 items-center gap-2">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 rounded-full liquid-glass-strong px-2.5 py-1.5 sm:px-3.5 sm:py-2">
+          {/* Left: Back + Title */}
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <Link
               to={`/series/${encodeURIComponent(seriesId || '')}`}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
@@ -271,14 +272,14 @@ export const ReaderPage: React.FC = () => {
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
-            <div className="min-w-0">
-              <div className="truncate text-xs sm:text-sm font-bold text-white">
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-xs sm:text-sm font-bold text-white leading-tight">
                 {series?.title || 'Loading...'}
               </div>
-              <div className="flex items-center gap-2 text-[11px] text-slate-300">
-                <span>Ch. {currentChapter?.chapter || '?'}</span>
+              <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-slate-300 whitespace-nowrap overflow-hidden">
+                <span className="shrink-0 font-semibold">Ch. {currentChapter?.chapter || '?'}</span>
                 {sourceName && (
-                  <span className="rounded bg-[var(--mp-accent)]/30 px-1.5 py-0.2 text-[10px] font-bold text-sky-200">
+                  <span className="truncate rounded bg-[var(--mp-accent)]/30 px-1.5 py-0 text-[9px] sm:text-[10px] font-bold text-sky-200">
                     {sourceName}
                   </span>
                 )}
@@ -286,13 +287,13 @@ export const ReaderPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Chapter Switcher */}
-          <div className="flex items-center gap-1.5">
+          {/* Center Chapter Switcher (arrows on sm+ desktop; mobile uses clean compact select + bottom prev/next) */}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               disabled={!prevChapter}
               onClick={() => goChapter(prevChapter)}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-30 hover:bg-white/20"
+              className="hidden sm:flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-30 hover:bg-white/20"
               title="Previous Chapter"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -304,7 +305,8 @@ export const ReaderPage: React.FC = () => {
                 const target = chapters.find((c) => c.id === e.target.value);
                 if (target) goChapter(target);
               }}
-              className="max-w-[140px] sm:max-w-[180px] rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white focus:outline-none"
+              aria-label="Select chapter"
+              className="max-w-[96px] sm:max-w-[180px] truncate rounded-full bg-white/10 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-white focus:outline-none"
             >
               {orderedChapters.map((c) => (
                 <option key={c.id} value={c.id} className="bg-[#121622] text-white">
@@ -317,19 +319,20 @@ export const ReaderPage: React.FC = () => {
               type="button"
               disabled={!nextChapter}
               onClick={() => goChapter(nextChapter)}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-30 hover:bg-white/20"
+              className="hidden sm:flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-30 hover:bg-white/20"
               title="Next Chapter"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
 
-          {/* Reader Quick Controls */}
-          <div className="flex items-center gap-1.5">
+          {/* Right Reader Quick Controls */}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={() => setDrawerOpen((d) => !d)}
-              className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--mp-accent)] px-3 text-xs font-bold text-white"
+              className="flex h-8 w-8 sm:w-auto items-center justify-center gap-1.5 rounded-full bg-[var(--mp-accent)] sm:px-3 text-xs font-bold text-white"
+              aria-label="Reader settings"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Reader</span>
@@ -571,13 +574,23 @@ export const ReaderPage: React.FC = () => {
         )}
       </div>
 
-      {/* Bottom Floating Page Scrubber (for paged modes or quick HUD toggle) */}
+      {/* Bottom Floating Page Scrubber (Mobile thumb Prev/Next + Page progress) */}
       <footer
-        className={`fixed inset-x-0 bottom-0 z-40 pb-3 transition-transform duration-300 ${
+        className={`fixed inset-x-0 bottom-0 z-40 px-2.5 pb-2.5 sm:px-4 sm:pb-3 transition-transform duration-300 ${
           hudVisible ? 'translate-y-0' : 'translate-y-full'
         }`}
       >
-        <div className="mx-auto flex max-w-xl items-center gap-3 rounded-full liquid-glass-strong px-4 py-2 mx-3 sm:mx-auto">
+        <div className="mx-auto flex max-w-xl items-center gap-2 sm:gap-3 rounded-full liquid-glass-strong px-3 sm:px-4 py-1.5 sm:py-2">
+          <button
+            type="button"
+            disabled={!prevChapter}
+            onClick={() => goChapter(prevChapter)}
+            className="flex sm:hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-30"
+            aria-label="Previous Chapter"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+
           {mode !== 'strip' && pages.length > 0 ? (
             <>
               <span className="shrink-0 text-xs font-bold text-white">
@@ -589,18 +602,32 @@ export const ReaderPage: React.FC = () => {
                 max={Math.max(0, pages.length - 1)}
                 value={currentPage}
                 onChange={(e) => setCurrentPage(Number(e.target.value))}
-                className="flex-1 accent-[var(--mp-accent)]"
+                className="flex-1 min-w-0 accent-[var(--mp-accent)]"
               />
             </>
           ) : (
-            <span className="flex-1 text-center text-xs text-slate-300">
-              {pages.length} pages · Tap anywhere to toggle HUD · Keys: ←/→ Flip · F Fullscreen
+            <span className="flex-1 truncate text-center text-[11px] sm:text-xs text-slate-300">
+              <span className="sm:hidden">Page {currentPage + 1}/{Math.max(1, pages.length)} · Tap HUD</span>
+              <span className="hidden sm:inline">
+                {pages.length} pages · Tap anywhere to toggle HUD · Keys: ←/→ Flip · F Fullscreen
+              </span>
             </span>
           )}
+
+          <button
+            type="button"
+            disabled={!nextChapter}
+            onClick={() => goChapter(nextChapter)}
+            className="flex sm:hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-30"
+            aria-label="Next Chapter"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+
           <button
             type="button"
             onClick={() => setHudVisible(false)}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-slate-300 hover:text-white"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-300 hover:text-white"
             title="Hide HUD (H)"
           >
             <Eye className="h-3.5 w-3.5" />

@@ -94,17 +94,17 @@ export const Header: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--mp-border)] liquid-glass-strong">
-      <div className="mx-auto flex h-14 sm:h-16 max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
+      <div className="mx-auto flex h-14 sm:h-16 max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-6">
         {/* Manga-themed Brand */}
         <Link
           to="/"
-          className="flex shrink-0 items-center gap-2 sm:gap-2.5 group focus:outline-none"
+          className="flex shrink-0 items-center gap-2 group focus:outline-none"
           aria-label="MangaPulse Home"
         >
           <span className="transition-transform group-hover:scale-105">
-            <MangaLogo size={34} />
+            <MangaLogo size={32} />
           </span>
-          <span className="text-[18px] sm:text-[20px] font-extrabold tracking-tight">
+          <span className="text-[17px] sm:text-[20px] font-extrabold tracking-tight">
             <span className="text-[var(--mp-text)]">manga</span>
             <span className="text-[var(--mp-accent)]">pulse</span>
           </span>
@@ -214,31 +214,31 @@ export const Header: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobileSearchOpen((o) => !o)}
-            className="flex h-9 w-9 items-center justify-center rounded-full liquid-glass-pill text-[var(--mp-text-muted)] hover:text-[var(--mp-text)] md:hidden"
+            className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full liquid-glass-pill text-[var(--mp-text-muted)] hover:text-[var(--mp-text)] md:hidden"
             aria-label="Search"
           >
             {mobileSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
           </button>
 
-          {/* Next Manga Suggester Icon Button */}
+          {/* Next Manga Suggester Icon Button (hidden on <420px where it sits in bottom nav; shown sm+ or 420px+) */}
           <Link
             to="/suggester"
             title="Next Manga Suggester"
             aria-label="Next Manga Suggester"
-            className="flex h-9 items-center gap-1.5 rounded-full liquid-glass-pill px-2.5 lg:px-3 text-xs font-bold text-[var(--mp-accent)] transition hover:border-[var(--mp-accent)]/70 hover:bg-[var(--mp-accent-soft)]"
+            className="hidden min-[420px]:flex h-8 sm:h-9 items-center gap-1.5 rounded-full liquid-glass-pill px-2 sm:px-3 text-xs font-bold text-[var(--mp-accent)] transition hover:border-[var(--mp-accent)]/70 hover:bg-[var(--mp-accent-soft)]"
           >
             <Wand2 className="h-4 w-4" />
             <span className="hidden xl:inline">Suggest</span>
           </Link>
 
-          {/* Autopilot Live Pulse Pill */}
+          {/* Autopilot Live Pulse Pill (compact dot on ultra-narrow screens, count badge on 375px+) */}
           <button
             type="button"
             onClick={() => setCrawlerOpen(true)}
-            className="flex items-center gap-1.5 rounded-full liquid-glass-pill px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-[var(--mp-text)] transition hover:border-[var(--mp-accent)]/60"
+            className="flex h-8 sm:h-9 items-center gap-1.5 rounded-full liquid-glass-pill px-2.5 sm:px-3 text-xs font-semibold text-[var(--mp-text)] transition hover:border-[var(--mp-accent)]/60"
             title="Autopilot Multi-Site Crawler Status"
           >
-            <span className="relative flex h-2 w-2">
+            <span className="relative flex h-2 w-2 shrink-0">
               <span
                 className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${
                   crawlerStatus?.isRunning
@@ -262,7 +262,7 @@ export const Header: React.FC = () => {
               {crawlerStatus?.isRunning ? 'Crawling' : 'Autopilot'}
             </span>
             {catalogCount > 0 && (
-              <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-[var(--mp-text)]">
+              <span className="hidden min-[360px]:inline rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-[var(--mp-text)]">
                 {catalogCount.toLocaleString()}
               </span>
             )}
@@ -273,7 +273,7 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
-              className="flex h-9 w-9 items-center justify-center rounded-full liquid-glass-pill text-[var(--mp-text)] transition hover:bg-[var(--mp-surface-hover)]"
+              className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full liquid-glass-pill text-[var(--mp-text)] transition hover:bg-[var(--mp-surface-hover)]"
               aria-label="Menu"
             >
               <Menu className="h-4 w-4" />
@@ -333,6 +333,16 @@ export const Header: React.FC = () => {
                 >
                   <Activity className="h-4 w-4 text-sky-400" /> Autopilot Crawler
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setSettingsOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-[var(--mp-surface-hover)] sm:hidden"
+                >
+                  <Settings className="h-4 w-4 text-[var(--mp-text-muted)]" /> Settings & Themes
+                </button>
                 <div className="my-1.5 border-t border-[var(--mp-border)]" />
                 <div className="grid grid-cols-2 gap-1 px-1 pb-1">
                   {(['Manga', 'Manhwa', 'Manhua', 'Other'] as const).map((t) => (
@@ -350,11 +360,11 @@ export const Header: React.FC = () => {
             )}
           </div>
 
-          {/* Settings Gear */}
+          {/* Settings Gear (sm+ in header; also pinned in Mobile Bottom Nav & Menu on small phones) */}
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="flex h-9 w-9 items-center justify-center rounded-full liquid-glass-pill text-[var(--mp-text)] transition hover:bg-[var(--mp-surface-hover)]"
+            className="hidden sm:flex h-9 w-9 items-center justify-center rounded-full liquid-glass-pill text-[var(--mp-text)] transition hover:bg-[var(--mp-surface-hover)]"
             aria-label="Settings"
           >
             <Settings className="h-4 w-4" />
