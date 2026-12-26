@@ -24,6 +24,7 @@ import { useApp, type ReactionId } from '../context/AppContext.tsx';
 import { formatCompactCount, formatRelativeTime, getLangFlag } from '../lib/time.ts';
 import { isAdult18Plus } from '../lib/adult.ts';
 import { StarRatingRow } from '../components/MangaCard.tsx';
+import { AdultGateModal } from '../components/AdultGateModal.tsx';
 
 const REACTION_OPTIONS: Array<{ id: ReactionId; emoji: string; label: string; weight: number }> = [
   { id: 'upvote', emoji: '👍', label: 'Upvote', weight: 0.14 },
@@ -95,6 +96,7 @@ export const SeriesPage: React.FC = () => {
     voteComment,
     nickname,
     setNickname,
+    age18Confirmed,
     showToast,
   } = useApp();
 
@@ -230,8 +232,11 @@ export const SeriesPage: React.FC = () => {
   const recList = data?.recommended || [];
   const visibleRecs = recList.slice(recOffset, recOffset + 6);
 
+  const isErotic = isAdult18Plus(series);
+
   return (
     <div className="relative">
+      {isErotic && !age18Confirmed && <AdultGateModal title={series.title} />}
       {/* Ambient Hero Cover Backdrop */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px] overflow-hidden opacity-30">
         <img

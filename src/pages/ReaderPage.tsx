@@ -16,13 +16,15 @@ import {
 } from 'lucide-react';
 import type { ChapterPage, UnifiedChapter, UnifiedSeries } from '../../shared/types.ts';
 import { useApp } from '../context/AppContext.tsx';
+import { isAdult18Plus } from '../lib/adult.ts';
+import { AdultGateModal } from '../components/AdultGateModal.tsx';
 
 type ReadingMode = 'strip' | 'single' | 'double';
 
 export const ReaderPage: React.FC = () => {
   const { seriesId, chapterId } = useParams<{ seriesId: string; chapterId: string }>();
   const navigate = useNavigate();
-  const { recordProgress, setSettingsOpen, showToast } = useApp();
+  const { recordProgress, setSettingsOpen, age18Confirmed, showToast } = useApp();
 
   const [series, setSeries] = useState<UnifiedSeries | null>(null);
   const [chapters, setChapters] = useState<UnifiedChapter[]>([]);
@@ -256,6 +258,7 @@ export const ReaderPage: React.FC = () => {
 
   return (
     <div ref={containerRef} className="relative min-h-screen bg-[#07090e] text-[var(--mp-text)]">
+      {series && isAdult18Plus(series) && !age18Confirmed && <AdultGateModal title={series.title} />}
       {/* Top Floating Liquid Glass Reader Bar */}
       <header
         className={`fixed inset-x-0 top-0 z-40 bg-gradient-to-b from-[#07090e]/90 via-[#07090e]/50 to-transparent px-2.5 pt-2.5 pb-2 transition-transform duration-300 sm:px-4 sm:pt-3 ${

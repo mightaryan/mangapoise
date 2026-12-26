@@ -24,6 +24,9 @@ const LibraryPage = lazy(() =>
 const SuggesterPage = lazy(() =>
   import('./pages/SuggesterPage.tsx').then((m) => ({ default: m.SuggesterPage }))
 );
+const LegalPage = lazy(() =>
+  import('./pages/LegalPage.tsx').then((m) => ({ default: m.LegalPage }))
+);
 
 const RouteFallback: React.FC = () => (
   <div className="mx-auto flex max-w-[1440px] items-center justify-center py-24 text-sm text-[var(--mp-text-muted)]">
@@ -68,6 +71,10 @@ const AppShell: React.FC = () => {
             <Route path="/series/:id" element={<SeriesPage />} />
             <Route path="/read/:seriesId/:chapterId" element={<ReaderPage />} />
             <Route path="/library" element={<LibraryPage />} />
+            <Route path="/terms" element={<LegalPage page="terms" />} />
+            <Route path="/privacy" element={<LegalPage page="privacy" />} />
+            <Route path="/dmca" element={<LegalPage page="dmca" />} />
+            <Route path="/contact" element={<LegalPage page="contact" />} />
           </Routes>
         </Suspense>
       </div>
@@ -106,9 +113,27 @@ const AppShell: React.FC = () => {
               >
                 Settings
               </button>
+              <Link to="/terms" className="transition hover:text-[var(--mp-text)]">
+                Terms
+              </Link>
+              <Link to="/privacy" className="transition hover:text-[var(--mp-text)]">
+                Privacy
+              </Link>
+              <Link to="/dmca" className="transition hover:text-[var(--mp-text)]">
+                DMCA
+              </Link>
+              <Link to="/contact" className="transition hover:text-[var(--mp-text)]">
+                Contact
+              </Link>
             </nav>
 
-            <div className="mt-5 w-full border-t border-[var(--mp-border)] pt-4 text-xs text-[var(--mp-text-dim)]">
+            <p className="mt-4 max-w-2xl text-[11px] leading-relaxed text-[var(--mp-text-dim)]">
+              Test Project Disclaimer: MangaPulse is a non-commercial technical test site built solely
+              to evaluate an automated indexing &amp; crawler engine. It does not host copyrighted
+              files or promote piracy.
+            </p>
+
+            <div className="mt-4 w-full border-t border-[var(--mp-border)] pt-4 text-xs text-[var(--mp-text-dim)]">
               © 2026 MangaPulse. All rights reserved.
             </div>
           </div>

@@ -6,13 +6,41 @@ interface CachedImage {
   cachedAt: number;
 }
 
-const MAX_CACHE_ITEMS = 500;
-const MAX_CACHE_BYTES = 180 * 1024 * 1024;
-const TTL_MS = 1000 * 60 * 60 * 6;
+const MAX_CACHE_ITEMS = 1200;
+const MAX_CACHE_BYTES = 240 * 1024 * 1024;
+const TTL_MS = 1000 * 60 * 60 * 12;
+const MAX_CONCURRENT_PER_HOST = 5;
 
 const cache = new Map<string, CachedImage>();
 const inflight = new Map<string, Promise<CachedImage | null>>();
 let totalBytes = 0;
+
+// Lightweight per-host semaphore to prevent 429 rate-limits on uploads.mangadex.org etc.
+const hostActive = new Map<string, number>();
+const hostQueues = new Map<string, Array<() => void>>();
+
+async function withHostLimit<T>(hostname: string, task: () => Promise<T>): Promise<T> {
+  const active = hostActive.get(hostname) || 0;
+  if (active >= MAX_CONCURRENT_PER_HOST) {
+    await new Promise<void>((resolve) => {
+      const q = hostQueues.get(hostname) || [];
+      q.push(resolve);
+      hostQueues.set(hostname, q);
+    });
+  }
+  hostActive.set(hostname, (hostActive.get(hostname) || 0) + 1);
+  try {
+    return await task();
+  } finally {
+    const nextCount = Math.max(0, (hostActive.get(hostname) || 1) - 1);
+    hostActive.set(hostname, nextCount);
+    const q = hostQueues.get(hostname);
+    if (q && q.length > 0) {
+      const next = q.shift()!;
+      next();
+    }
+  }
+}
 
 function isSafeExternalUrl(raw: string): boolean {
   try {
@@ -58,7 +86,10 @@ function getHeadersForUrl(targetUrl: string, sourceHint?: string): Record<string
 }
 
 function evictIfNeeded(incomingSize: number) {
-  while ((cache.size >= MAX_CACHE_ITEMS || totalBytes + incomingSize > MAX_CACHE_BYTES) && cache.size > 0) {
+  while (
+    (cache.size >= MAX_CACHE_ITEMS || totalBytes + incomingSize > MAX_CACHE_BYTES) &&
+    cache.size > 0
+  ) {
     const oldestKey = cache.keys().next().value;
     if (!oldestKey) break;
     const entry = cache.get(oldestKey);
@@ -67,28 +98,62 @@ function evictIfNeeded(incomingSize: number) {
   }
 }
 
-async function fetchRemoteImage(url: string, sourceHint?: string): Promise<CachedImage | null> {
-  try {
-    const res = await fetch(url, {
-      headers: getHeadersForUrl(url, sourceHint),
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!res.ok) return null;
-    const ct = res.headers.get('content-type') || 'image/jpeg';
-    if (!ct.startsWith('image/') && !ct.includes('octet-stream')) return null;
-    const arr = await res.arrayBuffer();
-    const buffer = Buffer.from(arr);
-    if (buffer.length < 100) return null;
+function buildFallbackCandidateUrls(url: string): string[] {
+  const list = [url];
+  // MangaDex fallback: .512.jpg -> .256.jpg -> original
+  if (url.includes('uploads.mangadex.org') && url.endsWith('.512.jpg')) {
+    list.push(url.replace(/\.512\.jpg$/, '.256.jpg'));
+    list.push(url.replace(/\.512\.jpg$/, ''));
+  }
+  // WeebCentral fallback: /cover/normal/*.webp -> /cover/fallback/*.jpg
+  if (url.includes('temp.compsci88.com/cover/')) {
+    list.push(url.replace('/cover/normal/', '/cover/fallback/').replace(/\.webp$/i, '.jpg'));
+    list.push(url.replace('/cover/small/', '/cover/fallback/').replace(/\.webp$/i, '.jpg'));
+  }
+  return [...new Set(list)];
+}
 
-    if (buffer.length < 12 * 1024 * 1024) {
-      evictIfNeeded(buffer.length);
-      cache.set(url, { buffer, contentType: ct, cachedAt: Date.now() });
-      totalBytes += buffer.length;
-    }
-    return { buffer, contentType: ct, cachedAt: Date.now() };
+async function fetchRemoteImage(url: string, sourceHint?: string): Promise<CachedImage | null> {
+  const candidates = buildFallbackCandidateUrls(url);
+  let hostname = 'default';
+  try {
+    hostname = new URL(url).hostname;
   } catch {
     return null;
   }
+
+  return withHostLimit(hostname, async () => {
+    for (const candidate of candidates) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch(candidate, {
+            headers: getHeadersForUrl(candidate, sourceHint),
+            signal: AbortSignal.timeout(16000),
+          });
+          if (res.status === 429 || res.status >= 500) {
+            await new Promise((r) => setTimeout(r, 320 * (attempt + 1)));
+            continue;
+          }
+          if (!res.ok) break;
+          const ct = res.headers.get('content-type') || 'image/jpeg';
+          if (!ct.startsWith('image/') && !ct.includes('octet-stream')) break;
+          const arr = await res.arrayBuffer();
+          const buffer = Buffer.from(arr);
+          if (buffer.length < 100) break;
+
+          if (buffer.length < 12 * 1024 * 1024) {
+            evictIfNeeded(buffer.length);
+            cache.set(url, { buffer, contentType: ct, cachedAt: Date.now() });
+            totalBytes += buffer.length;
+          }
+          return { buffer, contentType: ct, cachedAt: Date.now() };
+        } catch {
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 250));
+        }
+      }
+    }
+    return null;
+  });
 }
 
 const FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600">
@@ -101,7 +166,7 @@ const FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height
   <rect width="400" height="600" fill="url(#g)"/>
   <circle cx="200" cy="270" r="44" fill="rgba(59,130,246,0.16)" stroke="rgba(255,255,255,0.18)"/>
   <path d="M180 284 L192 256 L200 274 L208 256 L220 284" fill="none" stroke="#60a5fa" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="200" y="348" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="16" font-weight="600">MangaPulse Cover</text>
+  <text x="200" y="348" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="16" font-weight="600">MangaPulse</text>
 </svg>`;
 
 export async function handleImageProxy(req: Request, res: Response) {
@@ -109,13 +174,16 @@ export async function handleImageProxy(req: Request, res: Response) {
   const sourceHint = String(req.query.source || 'web');
 
   if (!rawUrl || !isSafeExternalUrl(rawUrl)) {
-    res.status(400).set('Content-Type', 'image/svg+xml').send(FALLBACK_SVG);
+    res
+      .status(400)
+      .set('Content-Type', 'image/svg+xml')
+      .set('Cache-Control', 'no-store')
+      .send(FALLBACK_SVG);
     return;
   }
 
   const cached = cache.get(rawUrl);
   if (cached && Date.now() - cached.cachedAt < TTL_MS) {
-    // Refresh LRU order
     cache.delete(rawUrl);
     cache.set(rawUrl, cached);
     res
@@ -136,9 +204,9 @@ export async function handleImageProxy(req: Request, res: Response) {
   const result = await task;
   if (!result) {
     res
-      .status(200)
+      .status(503)
       .set('Content-Type', 'image/svg+xml')
-      .set('Cache-Control', 'public, max-age=120')
+      .set('Cache-Control', 'no-store')
       .set('X-MangaPulse-Cache', 'FALLBACK')
       .send(FALLBACK_SVG);
     return;
@@ -154,7 +222,7 @@ export async function handleImageProxy(req: Request, res: Response) {
 
 export async function prefetchImageUrls(urls: Array<{ url: string; source?: string }>) {
   await Promise.allSettled(
-    urls.slice(0, 6).map(async ({ url, source }) => {
+    urls.slice(0, 12).map(async ({ url, source }) => {
       if (!url || !isSafeExternalUrl(url)) return;
       const existing = cache.get(url);
       if (existing && Date.now() - existing.cachedAt < TTL_MS) return;

@@ -37,6 +37,8 @@ export const StarRatingRow: React.FC<{ rating: number }> = ({ rating }) => {
 export const MangaCard: React.FC<Props> = ({ series }) => {
   const { bookmarks, history } = useApp();
   const [revealed, setRevealed] = useState(false);
+  const [imgSrc, setImgSrc] = useState(series.coverUrl);
+  const [retried, setRetried] = useState(false);
 
   const isBookmarked = Boolean(bookmarks[series.id]);
   const progress = history[series.id];
@@ -47,25 +49,35 @@ export const MangaCard: React.FC<Props> = ({ series }) => {
     <Link to={`/series/${series.id}`} className="group block focus:outline-none">
       <div className="liquid-glass-card overflow-hidden rounded-xl aspect-[2/3]">
         <img
-          src={series.coverUrl}
+          src={imgSrc}
           alt={series.title}
           loading="lazy"
           decoding="async"
+          onError={() => {
+            if (!retried) {
+              setRetried(true);
+              setTimeout(() => {
+                setImgSrc(
+                  series.coverUrl + (series.coverUrl.includes('?') ? '&' : '?') + 'retry=1'
+                );
+              }, 450);
+            }
+          }}
           className={`h-full w-full object-cover transition-all duration-500 ${
-            isBlurred ? 'blur-xl scale-110 brightness-[0.6]' : 'group-hover:scale-[1.04]'
+            isBlurred ? 'blur-xl scale-110 brightness-[0.62]' : 'group-hover:scale-[1.04]'
           }`}
         />
         <div className="mp-card-sheen" />
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
 
-        {/* Top-left Type + 18+ Badge */}
+        {/* Top-left Type + 18+ Badge (Erotic only) */}
         <div className="absolute left-2 top-2 z-10 flex items-center gap-1">
           <span className="rounded-md bg-black/65 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-md border border-white/15">
             {series.type}
           </span>
           {adult18 && (
-            <span className="rounded-md bg-rose-500/90 px-1.5 py-0.5 text-[10px] font-extrabold text-white backdrop-blur-md border border-rose-300/40 shadow">
+            <span className="rounded-md bg-sky-500/90 px-1.5 py-0.5 text-[10px] font-extrabold text-white backdrop-blur-md border border-sky-300/40 shadow">
               18+
             </span>
           )}
@@ -77,7 +89,7 @@ export const MangaCard: React.FC<Props> = ({ series }) => {
           </span>
         )}
 
-        {/* 18+ Blur Overlay */}
+        {/* Blue-tinted Liquid Glass Erotic Blur Overlay */}
         {isBlurred && (
           <button
             type="button"
@@ -87,10 +99,10 @@ export const MangaCard: React.FC<Props> = ({ series }) => {
               setRevealed(true);
             }}
             aria-label={`Reveal 18+ cover for ${series.title}`}
-            className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-1.5 bg-black/25 text-white transition hover:bg-black/15"
+            className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-1.5 bg-sky-950/35 text-white transition hover:bg-sky-950/20"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/45 border border-white/25 backdrop-blur-md">
-              <Eye className="h-4 w-4" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/45 border border-sky-300/35 backdrop-blur-md">
+              <Eye className="h-4 w-4 text-sky-200" />
             </span>
             <span className="text-[10px] font-extrabold tracking-wider uppercase drop-shadow">
               Tap to reveal

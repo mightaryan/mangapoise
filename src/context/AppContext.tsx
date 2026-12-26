@@ -72,7 +72,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   contentFilter: {
     Safe: true,
     Suggestive: true,
-    Erotica: true,
+    Erotica: false,
     Pornographic: false,
   },
   types: {
@@ -129,13 +129,16 @@ interface AppContextValue {
   commentsBySeries: Record<string, CommentEntry[]>;
   postComment: (seriesId: string, text: string, parentId?: string, authorName?: string) => void;
   voteComment: (seriesId: string, commentId: string, dir: 'up' | 'down') => void;
+  age18Confirmed: boolean;
+  confirmAge18: () => void;
   toast: string | null;
   showToast: (msg: string) => void;
   installPromptEvent: any;
 }
 
-const SETTINGS_KEY = 'mangapulse_settings_v2';
+const SETTINGS_KEY = 'mangapulse_settings_v3';
 const USER_DATA_KEY = 'mangapulse_user_v1';
+const AGE_18_KEY = 'mp_age18_ok';
 
 const AppContext = createContext<AppContextValue | null>(null);
 
@@ -178,6 +181,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null);
+  const [age18Confirmed, setAge18Confirmed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(AGE_18_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const confirmAge18 = useCallback(() => {
+    setAge18Confirmed(true);
+    try {
+      localStorage.setItem(AGE_18_KEY, '1');
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -467,6 +486,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         commentsBySeries: userData.commentsBySeries || {},
         postComment,
         voteComment,
+        age18Confirmed,
+        confirmAge18,
         toast,
         showToast,
         installPromptEvent,

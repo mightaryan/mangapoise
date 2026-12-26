@@ -45,6 +45,7 @@ import {
   proxyImageUrl,
   stripHtmlTags,
 } from './utils/normalize.ts';
+import { isMainstreamPopularException } from '../shared/erotic.ts';
 
 const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
 const CATALOG_FILE = path.join(DATA_DIR, 'catalog.json');
@@ -175,6 +176,12 @@ export class AutopilotCrawlerEngine extends EventEmitter {
         if (Array.isArray(parsed)) {
           for (const item of parsed) {
             if (item.synopsis) item.synopsis = stripHtmlTags(item.synopsis);
+            if (
+              (item.contentRating === 'Erotica' || item.contentRating === 'Pornographic') &&
+              isMainstreamPopularException(item.title)
+            ) {
+              item.contentRating = 'Suggestive';
+            }
             if (item.hasEnglishTitle === undefined) {
               item.hasEnglishTitle = isCleanEnglishTitle(item.title);
             }
@@ -265,6 +272,12 @@ export class AutopilotCrawlerEngine extends EventEmitter {
   }
 
   public mergeSeries(incoming: UnifiedSeries): UnifiedSeries {
+    if (
+      (incoming.contentRating === 'Erotica' || incoming.contentRating === 'Pornographic') &&
+      isMainstreamPopularException(incoming.title)
+    ) {
+      incoming.contentRating = 'Suggestive';
+    }
     const existingId = this.findCanonicalId(incoming);
     if (!existingId) {
       this.catalog.set(incoming.id, incoming);
@@ -360,6 +373,12 @@ export class AutopilotCrawlerEngine extends EventEmitter {
     }
     if (incoming.isHot) ex.isHot = true;
     if (incoming.isNew) ex.isNew = true;
+    if (
+      (ex.contentRating === 'Erotica' || ex.contentRating === 'Pornographic') &&
+      isMainstreamPopularException(ex.title)
+    ) {
+      ex.contentRating = 'Suggestive';
+    }
 
     for (const sLink of incoming.sources) {
       const idx = ex.sources.findIndex((s) => s.source === sLink.source);
