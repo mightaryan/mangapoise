@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="mp-manga-bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3B82F6"/>
+      <stop offset="0.5" stop-color="#7C3AED"/>
+      <stop offset="1" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="mp-page-shine" x1="14" y1="14" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="1" stop-color="#E0F2FE" stop-opacity="0.88"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#mp-manga-bg)"/>
+  <rect x="4.75" y="4.75" width="54.5" height="54.5" rx="15.25" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+  <!-- Open Manga Spread / Panel Book -->
+  <path d="M14 20.5C14 18.8 15.4 17.5 17.1 17.6C22.4 17.9 27.9 19.6 32 22.4C36.1 19.6 41.6 17.9 46.9 17.6C48.6 17.5 50 18.8 50 20.5V43.5C50 45.1 48.7 46.4 47.1 46.5C41.8 46.8 36.4 48.3 32 50.8C27.6 48.3 22.2 46.8 16.9 46.5C15.3 46.4 14 45.1 14 43.5V20.5Z" fill="url(#mp-page-shine)"/>
+  <!-- Center Spine -->
+  <path d="M32 22.4V50.4" stroke="#7C3AED" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"/>
+  <!-- Manga Panel Speed / Pulse Stroke -->
+  <path d="M18.5 34.5H24L27.5 26.5L32 40.5L36.5 25L40 34.5H45.5" stroke="#2563EB" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Manga Sparkle Star -->
+  <path d="M49 11L50.3 14.2L53.5 15.5L50.3 16.8L49 20L47.7 16.8L44.5 15.5L47.7 14.2L49 11Z" fill="#7DD3FC"/>
+</svg>
