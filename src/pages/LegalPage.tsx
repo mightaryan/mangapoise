@@ -164,12 +164,12 @@ export const LegalPage: React.FC<{ page: LegalTab }> = ({ page }) => {
               <div>
                 <strong className="text-[var(--mp-text)]">Source Repository:</strong>{' '}
                 <a
-                  href="https://github.com/mightaryan/mangapulse"
+                  href="https://github.com/mightaryan/manga-poise"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[var(--mp-accent)] hover:underline"
                 >
-                  github.com/mightaryan/mangapulse
+                  github.com/mightaryan/manga-poise
                 </a>
               </div>
               <div>

@@ -1,4 +1,6 @@
-# MangaPulse
+# MangaPoise — Only for Manga Fans
+
+> Non-commercial experimental prototype evaluating automated multi-source metadata crawling, title deduplication, and multi-provider failover in a Liquid Glass UI. Built solely for technical testing; does not host copyrighted files or promote piracy.
 
 A Liquid Glass, mobile-responsive, zero-sign-in English manga, manhwa, and manhua aggregator & reader powered by an automatic 7-site crawler.
 
