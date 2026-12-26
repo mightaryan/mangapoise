@@ -58,49 +58,111 @@ export const HomePage: React.FC = () => {
 
   const filterQs = useMemo(() => buildFilterQuery(settings), [settings]);
 
+  // Seed initial paint from localStorage cache so Home renders immediately while syncing fresh data
   useEffect(() => {
-    let active = true;
-    fetch(`/api/home?${filterQs}`)
-      .then((r) => r.json())
-      .then((data: HomeFeedResponse) => {
-        if (active) {
-          setFeed(data);
+    try {
+      const cached = localStorage.getItem(`mp_home_cache_v1:${filterQs}`);
+      if (cached) {
+        const parsed = JSON.parse(cached) as HomeFeedResponse;
+        if (parsed?.popularToday?.length) {
+          setFeed(parsed);
           setLoading(false);
         }
-      })
-      .catch(() => {
-        if (active) setLoading(false);
-      });
+      }
+    } catch {
+      // Ignore cache read error
+    }
+  }, [filterQs]);
+
+  useEffect(() => {
+    let active = true;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let attempt = 0;
+
+    const loadHome = () => {
+      fetch(`/api/home?${filterQs}`)
+        .then((r) => r.json())
+        .then((data: HomeFeedResponse) => {
+          if (!active) return;
+          if (data?.popularToday?.length > 0 || (data?.stats?.totalSeries ?? 0) >= 100) {
+            setFeed(data);
+            setLoading(false);
+            if (data?.popularToday?.length > 0) {
+              try {
+                localStorage.setItem(`mp_home_cache_v1:${filterQs}`, JSON.stringify(data));
+              } catch {
+                // Quota exceeded
+              }
+            }
+          } else if (attempt < 15) {
+            attempt += 1;
+            retryTimer = setTimeout(loadHome, 1200);
+          } else {
+            setFeed(data);
+            setLoading(false);
+          }
+        })
+        .catch(() => {
+          if (!active) return;
+          if (attempt < 10) {
+            attempt += 1;
+            retryTimer = setTimeout(loadHome, 1600);
+          } else {
+            setLoading(false);
+          }
+        });
+    };
+
+    loadHome();
     return () => {
       active = false;
+      if (retryTimer) clearTimeout(retryTimer);
     };
   }, [filterQs]);
 
   // Personalized Next Manga Suggestions preview based on user's Library & History
   useEffect(() => {
     let active = true;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let attempt = 0;
     const seedSeriesIds = [...new Set([...Object.keys(bookmarks), ...Object.keys(history)])];
     const allowedRatings = Object.entries(settings.contentFilter)
       .filter(([, on]) => on)
       .map(([k]) => k);
 
-    fetch('/api/suggest', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        seedSeriesIds,
-        ratings: allowedRatings,
-        popularityMode: 'balanced',
-        limit: 12,
-      }),
-    })
-      .then((r) => r.json())
-      .then((d) => {
-        if (active) setSuggestions(d.suggestions || []);
+    const loadSuggestions = () => {
+      fetch('/api/suggest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          seedSeriesIds,
+          ratings: allowedRatings,
+          popularityMode: 'balanced',
+          limit: 12,
+        }),
       })
-      .catch(() => {});
+        .then((r) => r.json())
+        .then((d) => {
+          if (!active) return;
+          const items = d.suggestions || [];
+          setSuggestions(items);
+          if (items.length === 0 && attempt < 8) {
+            attempt += 1;
+            retryTimer = setTimeout(loadSuggestions, 1800);
+          }
+        })
+        .catch(() => {
+          if (active && attempt < 4) {
+            attempt += 1;
+            retryTimer = setTimeout(loadSuggestions, 2000);
+          }
+        });
+    };
+
+    loadSuggestions();
     return () => {
       active = false;
+      if (retryTimer) clearTimeout(retryTimer);
     };
   }, [bookmarks, history, settings.contentFilter]);
 

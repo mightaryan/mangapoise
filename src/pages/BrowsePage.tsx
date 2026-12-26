@@ -69,25 +69,37 @@ export const BrowsePage: React.FC = () => {
     if (ratings) params.set('ratings', ratings);
     if (types) params.set('types', types);
 
-    const timer = setTimeout(() => {
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let attempt = 0;
+
+    const runFetch = () => {
       fetch(`/api/browse?${params.toString()}`)
         .then((r) => r.json())
         .then((data) => {
-          if (active) {
-            setItems(data.items || []);
-            setTotal(Number(data.total || 0));
-            setTotalPages(Math.max(1, Number(data.totalPages || 1)));
-            setLoading(false);
+          if (!active) return;
+          const nextItems = data.items || [];
+          const nextTotal = Number(data.total || 0);
+          if (nextItems.length === 0 && !query.trim() && attempt < 6) {
+            attempt += 1;
+            retryTimer = setTimeout(runFetch, 1600);
+            return;
           }
+          setItems(nextItems);
+          setTotal(nextTotal);
+          setTotalPages(Math.max(1, Number(data.totalPages || 1)));
+          setLoading(false);
         })
         .catch(() => {
           if (active) setLoading(false);
         });
-    }, query ? 240 : 0);
+    };
+
+    const timer = setTimeout(runFetch, query ? 240 : 0);
 
     return () => {
       active = false;
       clearTimeout(timer);
+      if (retryTimer) clearTimeout(retryTimer);
     };
   }, [query, type, genre, status, sort, page, settings.contentFilter, settings.types]);
 

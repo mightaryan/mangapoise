@@ -9,7 +9,7 @@ interface CachedImage {
 const MAX_CACHE_ITEMS = 1200;
 const MAX_CACHE_BYTES = 240 * 1024 * 1024;
 const TTL_MS = 1000 * 60 * 60 * 12;
-const MAX_CONCURRENT_PER_HOST = 5;
+const MAX_CONCURRENT_PER_HOST = 8;
 
 const cache = new Map<string, CachedImage>();
 const inflight = new Map<string, Promise<CachedImage | null>>();
@@ -128,10 +128,10 @@ async function fetchRemoteImage(url: string, sourceHint?: string): Promise<Cache
         try {
           const res = await fetch(candidate, {
             headers: getHeadersForUrl(candidate, sourceHint),
-            signal: AbortSignal.timeout(16000),
+            signal: AbortSignal.timeout(6500),
           });
           if (res.status === 429 || res.status >= 500) {
-            await new Promise((r) => setTimeout(r, 320 * (attempt + 1)));
+            await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
             continue;
           }
           if (!res.ok) break;
@@ -148,7 +148,7 @@ async function fetchRemoteImage(url: string, sourceHint?: string): Promise<Cache
           }
           return { buffer, contentType: ct, cachedAt: Date.now() };
         } catch {
-          if (attempt === 0) await new Promise((r) => setTimeout(r, 250));
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 150));
         }
       }
     }
@@ -222,7 +222,7 @@ export async function handleImageProxy(req: Request, res: Response) {
 
 export async function prefetchImageUrls(urls: Array<{ url: string; source?: string }>) {
   await Promise.allSettled(
-    urls.slice(0, 12).map(async ({ url, source }) => {
+    urls.slice(0, 24).map(async ({ url, source }) => {
       if (!url || !isSafeExternalUrl(url)) return;
       const existing = cache.get(url);
       if (existing && Date.now() - existing.cachedAt < TTL_MS) return;

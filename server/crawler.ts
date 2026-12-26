@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { EventEmitter } from 'node:events';
 import type {
   ChapterPage,
@@ -46,10 +47,12 @@ import {
   stripHtmlTags,
 } from './utils/normalize.ts';
 import { isMainstreamPopularException } from '../shared/erotic.ts';
+import { prefetchImageUrls } from './imgProxy.ts';
 
 const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
 const CATALOG_FILE = path.join(DATA_DIR, 'catalog.json');
 const CHAPTERS_FILE = path.join(DATA_DIR, 'chapters.json');
+const SEED_FILE = path.resolve(process.cwd(), 'server', 'seed-catalog.json.gz');
 
 interface ChapterCacheEntry {
   chapters: UnifiedChapter[];
@@ -70,14 +73,18 @@ function sleep(ms: number) {
 export class AutopilotCrawlerEngine extends EventEmitter {
   private catalog = new Map<string, UnifiedSeries>();
   private aliasToId = new Map<string, string>();
+  private sourceKeyToId = new Map<string, string>();
   private mdIdToSeriesId = new Map<string, string>();
   private chapterCache = new Map<string, ChapterCacheEntry>();
   private pageCache = new Map<string, PageCacheEntry>();
+  private homeFeedCache = new Map<string, { data: HomeFeedResponse; cachedAt: number }>();
 
   private autopilotEnabled = true;
   private intervalSeconds = 240; // 4-minute continuous autopilot sync
   private timer: NodeJS.Timeout | null = null;
   private isRunning = false;
+  private isSaving = false;
+  private pendingSave = false;
   private lastCycleAt: string | null = null;
   private nextCycleAt: string | null = null;
   private cycleCount = 0;
@@ -170,8 +177,15 @@ export class AutopilotCrawlerEngine extends EventEmitter {
 
   private loadFromDisk() {
     try {
+      let raw: string | null = null;
+      let loadedFrom = 'disk';
       if (fs.existsSync(CATALOG_FILE)) {
-        const raw = fs.readFileSync(CATALOG_FILE, 'utf-8');
+        raw = fs.readFileSync(CATALOG_FILE, 'utf-8');
+      } else if (fs.existsSync(SEED_FILE)) {
+        raw = zlib.gunzipSync(fs.readFileSync(SEED_FILE)).toString('utf-8');
+        loadedFrom = 'starter seed';
+      }
+      if (raw) {
         const parsed: UnifiedSeries[] = JSON.parse(raw);
         if (Array.isArray(parsed)) {
           for (const item of parsed) {
@@ -197,7 +211,11 @@ export class AutopilotCrawlerEngine extends EventEmitter {
             this.catalog.set(item.id, item);
           }
           this.recountSources();
-          this.addLog('system', `Loaded ${this.catalog.size} cached titles from disk`, this.catalog.size);
+          this.addLog(
+            'system',
+            `Loaded ${this.catalog.size} cached titles from ${loadedFrom}`,
+            this.catalog.size
+          );
         }
       }
       if (fs.existsSync(CHAPTERS_FILE)) {
@@ -216,32 +234,86 @@ export class AutopilotCrawlerEngine extends EventEmitter {
     }
   }
 
+  private async flushSaveAsync() {
+    if (this.isSaving) {
+      this.pendingSave = true;
+      return;
+    }
+    this.isSaving = true;
+    try {
+      await fs.promises.mkdir(DATA_DIR, { recursive: true });
+      const list = [...this.catalog.values()].slice(0, 5000);
+      const tmpCat = `${CATALOG_FILE}.tmp`;
+      await fs.promises.writeFile(tmpCat, JSON.stringify(list));
+      await fs.promises.rename(tmpCat, CATALOG_FILE);
+
+      // Persist most recent 300 series chapter lists for instant startup
+      const chEntries = [...this.chapterCache.entries()]
+        .sort((a, b) => b[1].fetchedAt - a[1].fetchedAt)
+        .slice(0, 300);
+      const tmpCh = `${CHAPTERS_FILE}.tmp`;
+      await fs.promises.writeFile(tmpCh, JSON.stringify(Object.fromEntries(chEntries)));
+      await fs.promises.rename(tmpCh, CHAPTERS_FILE);
+    } catch {
+      // Non-fatal
+    } finally {
+      this.isSaving = false;
+      if (this.pendingSave) {
+        this.pendingSave = false;
+        this.scheduleSave();
+      }
+    }
+  }
+
   private scheduleSave() {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
-      try {
-        fs.mkdirSync(DATA_DIR, { recursive: true });
-        const list = [...this.catalog.values()].slice(0, 5000);
-        const tmpCat = `${CATALOG_FILE}.tmp`;
-        fs.writeFileSync(tmpCat, JSON.stringify(list));
-        fs.renameSync(tmpCat, CATALOG_FILE);
+      void this.flushSaveAsync();
+    }, 3000);
+  }
 
-        // Persist most recent 300 series chapter lists for instant startup
-        const chEntries = [...this.chapterCache.entries()]
-          .sort((a, b) => b[1].fetchedAt - a[1].fetchedAt)
-          .slice(0, 300);
-        const tmpCh = `${CHAPTERS_FILE}.tmp`;
-        fs.writeFileSync(tmpCh, JSON.stringify(Object.fromEntries(chEntries)));
-        fs.renameSync(tmpCh, CHAPTERS_FILE);
-      } catch {
-        // Non-fatal
-      }
-    }, 2000);
+  private toCardSeries(s: UnifiedSeries, includeShortSynopsis = false): UnifiedSeries {
+    return {
+      id: s.id,
+      slug: s.slug,
+      title: s.title,
+      altTitles: [],
+      hasEnglishTitle: s.hasEnglishTitle,
+      hasEnglishChapters: s.hasEnglishChapters,
+      synopsis: includeShortSynopsis && s.synopsis ? s.synopsis.slice(0, 260) : '',
+      coverUrl: s.coverUrl,
+      rawCoverUrl: s.rawCoverUrl,
+      type: s.type,
+      year: s.year,
+      status: s.status,
+      contentRating: s.contentRating,
+      genres: s.genres,
+      themes: s.themes,
+      tags: s.tags,
+      rating: s.rating,
+      ratingCount: s.ratingCount,
+      follows: s.follows,
+      latestChapter: s.latestChapter,
+      latestChapterNum: s.latestChapterNum,
+      latestUpdatedAt: s.latestUpdatedAt,
+      isHot: s.isHot,
+      isNew: s.isNew,
+      sources: [],
+      sourceIds: s.sourceIds,
+      trackerUrls: {},
+      authors: [],
+      artists: [],
+    };
   }
 
   private registerAliases(s: UnifiedSeries) {
     if (s.sourceIds?.mangadex) {
       this.mdIdToSeriesId.set(s.sourceIds.mangadex, s.id);
+    }
+    for (const [src, extId] of Object.entries(s.sourceIds || {})) {
+      if (extId) {
+        this.sourceKeyToId.set(`${src}:${extId}`, s.id);
+      }
     }
     const keys = [s.title, ...(s.altTitles || [])]
       .map(normalizeTitleKey)
@@ -254,11 +326,10 @@ export class AutopilotCrawlerEngine extends EventEmitter {
   }
 
   private findCanonicalId(incoming: UnifiedSeries): string | null {
-    for (const existing of this.catalog.values()) {
-      for (const [src, extId] of Object.entries(incoming.sourceIds || {})) {
-        if (extId && existing.sourceIds?.[src as SourceId] === extId) {
-          return existing.id;
-        }
+    for (const [src, extId] of Object.entries(incoming.sourceIds || {})) {
+      if (extId) {
+        const hit = this.sourceKeyToId.get(`${src}:${extId}`);
+        if (hit && this.catalog.has(hit)) return hit;
       }
     }
     const candidates = [incoming.title, ...(incoming.altTitles || [])]
@@ -272,6 +343,7 @@ export class AutopilotCrawlerEngine extends EventEmitter {
   }
 
   public mergeSeries(incoming: UnifiedSeries): UnifiedSeries {
+    this.homeFeedCache.clear();
     if (
       (incoming.contentRating === 'Erotica' || incoming.contentRating === 'Pornographic') &&
       isMainstreamPopularException(incoming.title)
@@ -412,8 +484,39 @@ export class AutopilotCrawlerEngine extends EventEmitter {
     }
   }
 
+  private warmupTopCovers(limit = 24) {
+    const top = this.getAllSeries()
+      .filter(
+        (s) =>
+          s.hasEnglishTitle &&
+          s.hasEnglishChapters &&
+          s.contentRating !== 'Erotica' &&
+          s.contentRating !== 'Pornographic' &&
+          Boolean(s.rawCoverUrl)
+      )
+      .sort((a, b) => b.follows - a.follows)
+      .slice(0, limit)
+      .map((s) => ({
+        url: s.rawCoverUrl,
+        source: s.sources[0]?.source,
+      }));
+    if (top.length > 0) {
+      void prefetchImageUrls(top);
+    }
+  }
+
   public startAutopilot() {
-    void this.runCrawlCycle();
+    this.warmupTopCovers(24);
+    if (this.catalog.size >= 1500) {
+      // Seed or disk cache already provides 2,000+ series immediately; defer background crawl
+      setTimeout(() => {
+        if (this.autopilotEnabled && !this.isRunning) {
+          void this.runCrawlCycle();
+        }
+      }, 10_000);
+    } else {
+      void this.runCrawlCycle();
+    }
     this.scheduleNextCycle();
   }
 
@@ -825,6 +928,18 @@ export class AutopilotCrawlerEngine extends EventEmitter {
     excludedThemes?: string[];
     excludedDemographics?: string[];
   }): HomeFeedResponse {
+    const cacheKey = JSON.stringify({
+      r: (filters?.ratings || []).slice().sort(),
+      t: (filters?.types || []).slice().sort(),
+      g: (filters?.excludedGenres || []).slice().sort(),
+      th: (filters?.excludedThemes || []).slice().sort(),
+      d: (filters?.excludedDemographics || []).slice().sort(),
+    });
+    const hit = this.homeFeedCache.get(cacheKey);
+    if (hit && Date.now() - hit.cachedAt < 15_000 && this.catalog.size > 0) {
+      return hit.data;
+    }
+
     const allowedRatings = new Set(
       filters?.ratings?.length ? filters.ratings : ['Safe', 'Suggestive', 'Erotica', 'Pornographic']
     );
@@ -855,17 +970,19 @@ export class AutopilotCrawlerEngine extends EventEmitter {
       return scoreB - scoreA;
     });
 
-    const popularToday = popularSorted.slice(0, 24);
+    const popularToday = popularSorted.slice(0, 24).map((s) => this.toCardSeries(s));
     const popularWeek = [...filtered]
       .sort(
         (a, b) =>
           b.follows * 0.7 + b.rating * 4000 + hasChBonus(b) -
           (a.follows * 0.7 + a.rating * 4000 + hasChBonus(a))
       )
-      .slice(0, 24);
+      .slice(0, 24)
+      .map((s) => this.toCardSeries(s));
     const popularMonth = [...filtered]
       .sort((a, b) => b.sources.length * 8000 + b.follows - (a.sources.length * 8000 + a.follows))
-      .slice(0, 24);
+      .slice(0, 24)
+      .map((s) => this.toCardSeries(s));
 
     const newestPool = [...filtered]
       .filter((s) => (s.year || 2020) >= 2020)
@@ -874,9 +991,13 @@ export class AutopilotCrawlerEngine extends EventEmitter {
         const scoreB = (b.year || 2020) * 1000 + b.follows + hasChBonus(b);
         return scoreB - scoreA;
       });
-    const newFollowsToday = newestPool.slice(0, 24);
-    const newFollowsWeek = newestPool.slice(6, 30).length ? newestPool.slice(6, 30) : newestPool.slice(0, 24);
-    const newFollowsMonth = newestPool.slice(12, 36).length ? newestPool.slice(12, 36) : newestPool.slice(0, 24);
+    const newFollowsToday = newestPool.slice(0, 24).map((s) => this.toCardSeries(s));
+    const newFollowsWeek = (
+      newestPool.slice(6, 30).length ? newestPool.slice(6, 30) : newestPool.slice(0, 24)
+    ).map((s) => this.toCardSeries(s));
+    const newFollowsMonth = (
+      newestPool.slice(12, 36).length ? newestPool.slice(12, 36) : newestPool.slice(0, 24)
+    ).map((s) => this.toCardSeries(s));
 
     const recommended = [...filtered]
       .sort(
@@ -884,7 +1005,8 @@ export class AutopilotCrawlerEngine extends EventEmitter {
           b.rating * 100 + b.sources.length * 40 + (b.latestChapterNum ? 80 : 0) -
           (a.rating * 100 + a.sources.length * 40 + (a.latestChapterNum ? 80 : 0))
       )
-      .slice(0, 24);
+      .slice(0, 24)
+      .map((s) => this.toCardSeries(s));
 
     const latestHot = [...filtered]
       .filter((s) => s.latestChapter || s.isHot)
@@ -893,7 +1015,8 @@ export class AutopilotCrawlerEngine extends EventEmitter {
         const bScore = (b.latestChapterNum ? 1e12 : 0) + Date.parse(b.latestUpdatedAt);
         return bScore - aScore;
       })
-      .slice(0, 36);
+      .slice(0, 36)
+      .map((s) => this.toCardSeries(s));
 
     const latestNew = [...filtered]
       .sort((a, b) => {
@@ -901,11 +1024,12 @@ export class AutopilotCrawlerEngine extends EventEmitter {
         const scoreB = (b.isNew ? 1e12 : 0) + Date.parse(b.latestUpdatedAt);
         return scoreB - scoreA;
       })
-      .slice(0, 36);
+      .slice(0, 36)
+      .map((s) => this.toCardSeries(s));
 
     const healthyCount = Object.values(this.sourcesHealth).filter((s) => s.status !== 'degraded').length;
 
-    return {
+    const result: HomeFeedResponse = {
       popularToday,
       popularWeek,
       popularMonth,
@@ -922,44 +1046,23 @@ export class AutopilotCrawlerEngine extends EventEmitter {
         lastUpdatedAt: this.lastCycleAt,
       },
     };
+    if (popularToday.length > 0) {
+      this.homeFeedCache.set(cacheKey, { data: result, cachedAt: Date.now() });
+    }
+    return result;
   }
 
-  public async liveSearchAndFilter(params: {
+  private filterBrowseCatalog(params: {
     q?: string;
     type?: string;
     genre?: string;
     source?: string;
     status?: string;
     sort?: string;
-    page?: number;
-    limit?: number;
     ratings?: string[];
     types?: string[];
-    live?: boolean;
-  }): Promise<{ items: UnifiedSeries[]; total: number; page: number; totalPages: number }> {
-    const q = (params.q || '').trim();
-    const page = Math.max(1, params.page || 1);
-    const limit = Math.min(60, Math.max(12, params.limit || 36));
-
-    if (q && params.live !== false) {
-      const [mdRes, wcRes, mpRes, alRes] = await Promise.allSettled([
-        searchMangaDex(q, 18),
-        searchWeebCentral(q),
-        searchMangaPill(q),
-        crawlAniList({ search: q, sort: ['POPULARITY_DESC'], perPage: 16 }),
-      ]);
-      const merged: UnifiedSeries[] = [];
-      for (const r of [mdRes, wcRes, mpRes, alRes]) {
-        if (r.status === 'fulfilled') {
-          for (const item of r.value) {
-            merged.push(this.mergeSeries(item));
-          }
-        }
-      }
-      if (merged.length) this.scheduleSave();
-    }
-
-    const qLower = q.toLowerCase();
+  }): UnifiedSeries[] {
+    const qLower = (params.q || '').trim().toLowerCase();
     const allowedRatings = new Set(
       params.ratings?.length ? params.ratings : ['Safe', 'Suggestive', 'Erotica', 'Pornographic']
     );
@@ -968,7 +1071,6 @@ export class AutopilotCrawlerEngine extends EventEmitter {
     );
 
     const list = this.getAllSeries().filter((s) => {
-      // Keep English-available series unless explicitly matched in search
       if (!qLower && (!s.hasEnglishChapters || !s.hasEnglishTitle)) return false;
       if (qLower && !s.hasEnglishChapters) return false;
 
@@ -1005,16 +1107,103 @@ export class AutopilotCrawlerEngine extends EventEmitter {
       if (sort === 'newest') return (b.year || 0) - (a.year || 0);
       return b.follows - a.follows;
     });
+    return list;
+  }
+
+  public async liveSearchAndFilter(params: {
+    q?: string;
+    type?: string;
+    genre?: string;
+    source?: string;
+    status?: string;
+    sort?: string;
+    page?: number;
+    limit?: number;
+    ratings?: string[];
+    types?: string[];
+    live?: boolean;
+  }): Promise<{ items: UnifiedSeries[]; total: number; page: number; totalPages: number }> {
+    const q = (params.q || '').trim();
+    const page = Math.max(1, params.page || 1);
+    const limit = Math.min(60, Math.max(12, params.limit || 36));
+
+    let list = this.filterBrowseCatalog(params);
+
+    if (q && params.live !== false) {
+      const fetchLive = async () => {
+        const [mdRes, wcRes, mpRes, alRes] = await Promise.allSettled([
+          searchMangaDex(q, 18),
+          searchWeebCentral(q),
+          searchMangaPill(q),
+          crawlAniList({ search: q, sort: ['POPULARITY_DESC'], perPage: 16 }),
+        ]);
+        const merged: UnifiedSeries[] = [];
+        for (const r of [mdRes, wcRes, mpRes, alRes]) {
+          if (r.status === 'fulfilled') {
+            for (const item of r.value) {
+              merged.push(this.mergeSeries(item));
+            }
+          }
+        }
+        if (merged.length) this.scheduleSave();
+      };
+
+      if (list.length >= 8) {
+        // Already have instant local hits: serve immediately while refreshing live sources in background
+        void fetchLive();
+      } else {
+        await Promise.race([fetchLive(), sleep(3000)]);
+        list = this.filterBrowseCatalog(params);
+      }
+    }
 
     const total = list.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const offset = (page - 1) * limit;
     return {
-      items: list.slice(offset, offset + limit),
+      items: list.slice(offset, offset + limit).map((s) => this.toCardSeries(s)),
       total,
       page,
       totalPages,
     };
+  }
+
+  private async discoverSeriesMirrors(series: UnifiedSeries) {
+    const missingSources: Array<'mangadex' | 'weebcentral' | 'mangapill'> = [];
+    if (!series.sourceIds.mangadex) missingSources.push('mangadex');
+    if (!series.sourceIds.weebcentral) missingSources.push('weebcentral');
+    if (!series.sourceIds.mangapill) missingSources.push('mangapill');
+    if (missingSources.length === 0) return;
+
+    const latinAlts = series.altTitles.filter(
+      (t) => /[a-zA-Z]{3}/.test(t) && normalizeTitleKey(t) !== normalizeTitleKey(series.title)
+    );
+    const queries = [...new Set([series.title, latinAlts[0]].filter(Boolean))] as string[];
+    const discoveryTasks: Promise<UnifiedSeries[]>[] = [];
+    for (const q of queries) {
+      if (missingSources.includes('mangadex')) discoveryTasks.push(searchMangaDex(q, 4).catch(() => []));
+      if (missingSources.includes('weebcentral')) discoveryTasks.push(searchWeebCentral(q).catch(() => []));
+      if (missingSources.includes('mangapill')) discoveryTasks.push(searchMangaPill(q).catch(() => []));
+    }
+
+    const results = await Promise.race([
+      Promise.all(discoveryTasks),
+      sleep(3200).then(() => [] as UnifiedSeries[][]),
+    ]);
+    const targetKey = normalizeTitleKey(series.title);
+    const altKeys = new Set([targetKey, ...series.altTitles.map(normalizeTitleKey)]);
+    const seriesIsNovel = /\bnovel\b/i.test(series.title);
+
+    for (const list of results) {
+      for (const cand of list) {
+        if (!seriesIsNovel && /\bnovel\b/i.test(cand.title)) continue;
+        const candKeys = [cand.title, ...cand.altTitles].map(normalizeTitleKey);
+        if (candKeys.some((ck) => altKeys.has(ck))) {
+          this.mergeSeries({ ...cand, id: series.id });
+          break;
+        }
+      }
+    }
   }
 
   public async getSeriesDetailsAndChapters(
@@ -1034,51 +1223,17 @@ export class AutopilotCrawlerEngine extends EventEmitter {
       this.chapterCache.delete(series.id);
     }
 
-    // Auto-discover missing readable English mirrors (MangaDex / WeebCentral / MangaPill)
-    if (withDiscovery && !this.chapterCache.has(series.id)) {
-      const missingSources: Array<'mangadex' | 'weebcentral' | 'mangapill'> = [];
-      if (!series.sourceIds.mangadex) missingSources.push('mangadex');
-      if (!series.sourceIds.weebcentral) missingSources.push('weebcentral');
-      if (!series.sourceIds.mangapill) missingSources.push('mangapill');
+    const hasReadableSource = Boolean(
+      series.sourceIds.mangadex || series.sourceIds.weebcentral || series.sourceIds.mangapill
+    );
 
-      if (missingSources.length > 0) {
-        const latinAlts = series.altTitles.filter(
-          (t) => /[a-zA-Z]{3}/.test(t) && normalizeTitleKey(t) !== normalizeTitleKey(series.title)
-        );
-        const queries = [...new Set([series.title, latinAlts[0]].filter(Boolean))] as string[];
-        const discoveryTasks: Promise<UnifiedSeries[]>[] = [];
-        for (const q of queries) {
-          if (missingSources.includes('mangadex')) discoveryTasks.push(searchMangaDex(q, 4).catch(() => []));
-          if (missingSources.includes('weebcentral')) discoveryTasks.push(searchWeebCentral(q).catch(() => []));
-          if (missingSources.includes('mangapill')) discoveryTasks.push(searchMangaPill(q).catch(() => []));
-        }
-
-        const results = await Promise.all(discoveryTasks);
-        const targetKey = normalizeTitleKey(series.title);
-        const altKeys = new Set([targetKey, ...series.altTitles.map(normalizeTitleKey)]);
-        const seriesIsNovel = /\bnovel\b/i.test(series.title);
-
-        for (const list of results) {
-          for (const cand of list) {
-            if (!seriesIsNovel && /\bnovel\b/i.test(cand.title)) continue;
-            const candKeys = [cand.title, ...cand.altTitles].map(normalizeTitleKey);
-            if (candKeys.some((ck) => altKeys.has(ck))) {
-              this.mergeSeries({ ...cand, id: series.id });
-              break;
-            }
-          }
-        }
-      }
+    // Only block on discovery before chapter fetch when zero readable mirrors exist
+    if (withDiscovery && !this.chapterCache.has(series.id) && !hasReadableSource) {
+      await this.discoverSeriesMirrors(series);
     }
 
-    const cached = this.chapterCache.get(series.id);
-    let chapters: UnifiedChapter[] = [];
-
-    if (cached && Date.now() - cached.fetchedAt < 1000 * 60 * 15) {
-      chapters = cached.chapters;
-    } else {
+    const fetchChaptersFromKnownSources = async () => {
       const tasks: Promise<UnifiedChapter[]>[] = [];
-
       if (series.sourceIds.weebcentral) {
         tasks.push(
           fetchWeebCentralDetailsAndChapters(series.sourceIds.weebcentral)
@@ -1110,13 +1265,28 @@ export class AutopilotCrawlerEngine extends EventEmitter {
       }
 
       const settled = await Promise.all(tasks);
-      chapters = settled
+      return settled
         .flat()
         .filter((c) => c.lang === 'en')
         .sort((a, b) => {
           if (b.chapterNum !== a.chapterNum) return b.chapterNum - a.chapterNum;
           return Date.parse(b.publishedAt) - Date.parse(a.publishedAt);
         });
+    };
+
+    const cached = this.chapterCache.get(series.id);
+    let chapters: UnifiedChapter[] = [];
+
+    if (cached && Date.now() - cached.fetchedAt < 1000 * 60 * 15) {
+      chapters = cached.chapters;
+    } else {
+      chapters = await fetchChaptersFromKnownSources();
+
+      // If known mirrors returned zero chapters, run mirror discovery once and retry
+      if (chapters.length === 0 && withDiscovery) {
+        await this.discoverSeriesMirrors(series);
+        chapters = await fetchChaptersFromKnownSources();
+      }
 
       if (chapters.length) {
         const top = chapters[0];
@@ -1140,7 +1310,7 @@ export class AutopilotCrawlerEngine extends EventEmitter {
       })
       .sort((a, b) => b.score - a.score)
       .slice(0, 12)
-      .map((x) => x.other);
+      .map((x) => this.toCardSeries(x.other));
 
     const collections = this.getCollections(series.type, series.genres[0]);
 
@@ -1458,7 +1628,11 @@ export class AutopilotCrawlerEngine extends EventEmitter {
       }
 
       const matchScore = Math.max(68, Math.min(99, Math.round(score)));
-      return { series: s, matchScore, reasons: reasons.slice(0, 3) };
+      return {
+        series: this.toCardSeries(s, true),
+        matchScore,
+        reasons: reasons.slice(0, 3),
+      };
     });
 
     scored.sort((a, b) => {

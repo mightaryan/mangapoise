@@ -85,8 +85,14 @@ export const SuggesterPage: React.FC = () => {
         }),
       });
       const json = await res.json();
-      setSuggestions(json.suggestions || []);
+      const items = json.suggestions || [];
+      setSuggestions(items);
       setSpotlightOffset(0);
+      if (items.length === 0) {
+        setTimeout(() => {
+          void fetchSuggestions();
+        }, 2000);
+      }
     } catch {
       setSuggestions([]);
     } finally {
