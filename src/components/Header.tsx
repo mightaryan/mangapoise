@@ -97,14 +97,19 @@ export const Header: React.FC = () => {
         <Link
           to="/"
           className="flex shrink-0 items-center gap-2 group focus:outline-none"
-          aria-label="MangaPulse Home"
+          aria-label="MangaPoise Home"
         >
           <span className="transition-transform group-hover:scale-105">
             <MangaLogo size={32} />
           </span>
-          <span className="text-[18px] sm:text-[20px] font-extrabold tracking-tight">
-            <span className="text-[var(--mp-text)]">manga</span>
-            <span className="text-[var(--mp-accent)]">pulse</span>
+          <span className="flex flex-col leading-none">
+            <span className="text-[17px] sm:text-[19px] font-extrabold tracking-tight">
+              <span className="text-[var(--mp-text)]">manga</span>
+              <span className="text-[var(--mp-accent)]">poise</span>
+            </span>
+            <span className="mt-0.5 text-[9px] sm:text-[10px] font-medium tracking-wide text-[var(--mp-text-dim)]">
+              only for manga fans
+            </span>
           </span>
         </Link>
 

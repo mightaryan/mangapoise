@@ -66,7 +66,7 @@ function isSafeExternalUrl(raw: string): boolean {
 function getHeadersForUrl(targetUrl: string, sourceHint?: string): Record<string, string> {
   const lower = targetUrl.toLowerCase();
   const headers: Record<string, string> = {
-    'User-Agent': 'MangaPulse/1.0 (+https://mangapulse.local)',
+    'User-Agent': 'MangaPoise/1.0 (+https://mangapoise.local)',
     Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
   };
   if (
@@ -166,7 +166,7 @@ const FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height
   <rect width="400" height="600" fill="url(#g)"/>
   <circle cx="200" cy="270" r="44" fill="rgba(59,130,246,0.16)" stroke="rgba(255,255,255,0.18)"/>
   <path d="M180 284 L192 256 L200 274 L208 256 L220 284" fill="none" stroke="#60a5fa" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="200" y="348" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="16" font-weight="600">MangaPulse</text>
+  <text x="200" y="348" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="16" font-weight="600">MangaPoise</text>
 </svg>`;
 
 export async function handleImageProxy(req: Request, res: Response) {

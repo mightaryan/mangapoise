@@ -15,7 +15,7 @@ app.use(express.json());
 
 // Health check
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'MangaPulse API', status: crawler.getStatus() });
+  res.json({ ok: true, service: 'MangaPoise API', status: crawler.getStatus() });
 });
 
 // Fast Image Proxy & Cache
@@ -218,6 +218,6 @@ if (fs.existsSync(distDir)) {
 }
 
 app.listen(PORT, () => {
-  console.log(`MangaPulse API + Autopilot Crawler running on http://localhost:${PORT}`);
+  console.log(`MangaPoise API + Autopilot Crawler running on http://localhost:${PORT}`);
   crawler.startAutopilot();
 });

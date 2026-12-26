@@ -67,7 +67,7 @@ const DEFAULT_COMMUNITY_COMMENTS = [
     id: 'seed-2',
     author: 'arcanist_99',
     avatarColor: '#10b981',
-    text: 'Solid 9/10 read so far — glad MangaPulse keeps both MangaDex and mirror chapters ready in one place.',
+    text: 'Solid 9/10 read so far — glad MangaPoise keeps both MangaDex and mirror chapters ready in one place.',
     createdAt: new Date(Date.now() - 26 * 3600_000).toISOString(),
     likes: 9,
     dislikes: 0,

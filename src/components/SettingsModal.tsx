@@ -135,7 +135,7 @@ export const SettingsModal: React.FC = () => {
     if (installPromptEvent) {
       installPromptEvent.prompt();
       await installPromptEvent.userChoice;
-      showToast('MangaPulse app installed!');
+      showToast('MangaPoise app installed!');
     } else {
       setPanel('install');
     }
@@ -169,7 +169,7 @@ export const SettingsModal: React.FC = () => {
                 {panel === 'genres' && 'Excluded Genres'}
                 {panel === 'themes' && 'Excluded Themes'}
                 {panel === 'sections' && 'Home sections'}
-                {panel === 'install' && 'Install MangaPulse App'}
+                {panel === 'install' && 'Install MangaPoise App'}
               </h2>
               {panel === 'main' && (
                 <p className="text-xs text-[var(--mp-text-muted)]">
@@ -606,7 +606,7 @@ export const SettingsModal: React.FC = () => {
               {(
                 [
                   ['popular', 'Most Recent Popular'],
-                  ['shareBanner', 'Share MangaPulse Banner'],
+                  ['shareBanner', 'Share MangaPoise Banner'],
                   ['newFollows', 'Most Follows · New Comics'],
                   ['recommended', 'Recommended for You'],
                   ['latestUpdates', 'Latest Updates'],
@@ -639,12 +639,12 @@ export const SettingsModal: React.FC = () => {
             <div className="space-y-3 rounded-2xl border border-[var(--mp-border)] bg-white/[0.03] p-4 text-sm text-[var(--mp-text-muted)]">
               <div className="flex items-center gap-3 text-[var(--mp-text)]">
                 <Download className="h-5 w-5 text-[var(--mp-accent)]" />
-                <span className="font-bold">Install MangaPulse to Desktop / Mobile</span>
+                <span className="font-bold">Install MangaPoise to Desktop / Mobile</span>
               </div>
               <p className="text-xs leading-relaxed">
                 Click your browser's address-bar Install icon (Chrome/Edge) or choose{' '}
                 <strong className="text-[var(--mp-text)]">Add to Home Screen</strong> on iOS/Android
-                Safari to launch MangaPulse as a standalone full-screen Liquid Glass app.
+                Safari to launch MangaPoise as a standalone full-screen Liquid Glass app.
               </p>
             </div>
           )}

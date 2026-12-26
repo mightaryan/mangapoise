@@ -5,7 +5,7 @@ import { AlertTriangle, ChevronLeft, FileText, Mail, ShieldCheck, Scale } from '
 export type LegalTab = 'terms' | 'privacy' | 'dmca' | 'contact';
 
 const TEST_PROJECT_NOTICE =
-  'MangaPulse is strictly a non-commercial educational test website created solely to evaluate and demonstrate an automated multi-source indexing (Autopilot & Crawler) engine and Liquid Glass user interface. This site does NOT promote, encourage, or endorse piracy, does NOT host copyrighted manga files on its own servers, and is built strictly as a technical proof-of-concept test project.';
+  'MangaPoise is strictly a non-commercial educational test website created solely to evaluate and demonstrate an automated multi-source indexing (Autopilot & Crawler) engine and Liquid Glass user interface. This site does NOT promote, encourage, or endorse piracy, does NOT host copyrighted manga files on its own servers, and is built strictly as a technical proof-of-concept test project.';
 
 export const LegalPage: React.FC<{ page: LegalTab }> = ({ page }) => {
   const tabs: Array<{ id: LegalTab; label: string; to: string; icon: React.FC<any> }> = [
@@ -73,7 +73,7 @@ export const LegalPage: React.FC<{ page: LegalTab }> = ({ page }) => {
               1. Technical & Experimental Purpose Only
             </h2>
             <p>
-              MangaPulse exists exclusively as a demonstration and testing environment for exploring
+              MangaPoise exists exclusively as a demonstration and testing environment for exploring
               background metadata crawling, title deduplication, multi-source failover logic, and
               modern responsive UI engineering. No commercial services, subscriptions, ads, or paid
               tiers are offered.
@@ -84,7 +84,7 @@ export const LegalPage: React.FC<{ page: LegalTab }> = ({ page }) => {
             <p>
               We strongly support original creators, authors, and official manga publishers. If you
               enjoy any series, please support official licensed platforms (such as MANGA Plus, VIZ,
-              Kodansha, Webtoon, Tapas, and official print releases). MangaPulse does not host or
+              Kodansha, Webtoon, Tapas, and official print releases). MangaPoise does not host or
               own any third-party manga assets.
             </p>
             <h2 className="text-base font-bold text-[var(--mp-text)]">3. Age & Content Filters</h2>
@@ -103,7 +103,7 @@ export const LegalPage: React.FC<{ page: LegalTab }> = ({ page }) => {
               1. Zero Account & Zero Server Tracking
             </h2>
             <p>
-              MangaPulse requires no sign-up, login, email address, or personal account. We do not
+              MangaPoise requires no sign-up, login, email address, or personal account. We do not
               collect, sell, or transmit personal reader profiles to external servers.
             </p>
             <h2 className="text-base font-bold text-[var(--mp-text)]">
@@ -130,8 +130,8 @@ export const LegalPage: React.FC<{ page: LegalTab }> = ({ page }) => {
               1. Automated Metadata Testing Only
             </h2>
             <p>
-              MangaPulse operates strictly as a test prototype evaluating automated indexing and
-              metadata aggregation. MangaPulse does not upload, store, or permanently host
+              MangaPoise operates strictly as a test prototype evaluating automated indexing and
+              metadata aggregation. MangaPoise does not upload, store, or permanently host
               copyrighted chapters or artwork on its servers; any image previews are transiently
               fetched from publicly reachable upstream metadata endpoints during live engine tests.
             </p>

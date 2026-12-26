@@ -142,13 +142,13 @@ export const HomePage: React.FC = () => {
   const copyShareUrl = () => {
     navigator.clipboard?.writeText(window.location.href).catch(() => {});
     setCopied(true);
-    showToast('MangaPulse link copied to clipboard!');
+    showToast('MangaPoise link copied to clipboard!');
     setTimeout(() => setCopied(false), 1800);
   };
 
   const shareTo = (platform: string) => {
     const url = encodeURIComponent(window.location.href);
-    const text = encodeURIComponent('Reading manga on MangaPulse — Liquid Glass multi-site reader!');
+    const text = encodeURIComponent('Reading manga on MangaPoise — Only for manga fans!');
     const urls: Record<string, string> = {
       x: `https://twitter.com/intent/tweet?url=${url}&text=${text}`,
       reddit: `https://www.reddit.com/submit?url=${url}&title=${text}`,
@@ -216,14 +216,14 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* 2. Enjoying MangaPulse Share Banner */}
+      {/* 2. Enjoying MangaPoise Share Banner */}
       {sec.shareBanner && (
         <section className="relative overflow-hidden rounded-2xl liquid-glass px-5 py-5 sm:px-8">
           <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[var(--mp-accent)]/20 blur-3xl" />
           <div className="relative flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
             <div className="min-w-0">
               <h2 className="text-base sm:text-lg font-extrabold text-[var(--mp-text)]">
-                Enjoying MangaPulse?
+                Enjoying MangaPoise?
               </h2>
               <p className="mt-1 text-xs sm:text-sm text-[var(--mp-text-muted)]">
                 Pass it on. Share it with a friend and help more readers find their next favorite

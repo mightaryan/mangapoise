@@ -62,7 +62,7 @@ const AppShell: React.FC = () => {
       {!isReader && <Snowfall />}
       {!isReader && <Header />}
 
-      <div className={`relative z-10 flex-1 ${!isReader ? 'pb-20 md:pb-0' : ''}`}>
+      <div className="relative z-10 flex-1">
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
@@ -80,62 +80,65 @@ const AppShell: React.FC = () => {
       </div>
 
       {!isReader && (
-        <footer className="relative z-10 mt-14 border-t border-[var(--mp-border)] liquid-glass">
-          <div className="mx-auto flex max-w-[1440px] flex-col items-center px-4 py-7 text-center sm:px-6">
-            <Link to="/" className="inline-flex items-center gap-2">
-              <MangaLogo size={28} />
-              <span className="text-base font-extrabold tracking-tight">
-                <span className="text-[var(--mp-text)]">manga</span>
-                <span className="text-[var(--mp-accent)]">pulse</span>
-              </span>
-            </Link>
+        <footer className="relative z-10 mt-6 border-t border-[var(--mp-border)] liquid-glass">
+          <div className="mx-auto max-w-[1440px] space-y-1.5 px-3 pt-2.5 pb-20 text-center sm:px-6 md:py-3">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 sm:justify-between">
+              <Link to="/" className="inline-flex items-center gap-2">
+                <MangaLogo size={20} />
+                <span className="text-sm font-extrabold tracking-tight">
+                  <span className="text-[var(--mp-text)]">manga</span>
+                  <span className="text-[var(--mp-accent)]">poise</span>
+                </span>
+                <span className="hidden text-[11px] font-medium text-[var(--mp-text-dim)] sm:inline">
+                  · only for manga fans
+                </span>
+              </Link>
 
-            <nav
-              aria-label="Footer navigation"
-              className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-medium text-[var(--mp-text-muted)]"
-            >
-              <Link to="/" className="transition hover:text-[var(--mp-text)]">
-                Home
-              </Link>
-              <Link to="/browse" className="transition hover:text-[var(--mp-text)]">
-                Browse
-              </Link>
-              <Link to="/suggester" className="transition hover:text-[var(--mp-text)]">
-                Suggester
-              </Link>
-              <Link to="/library" className="transition hover:text-[var(--mp-text)]">
-                Library
-              </Link>
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(true)}
-                className="transition hover:text-[var(--mp-text)]"
+              <nav
+                aria-label="Footer navigation"
+                className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[11px] font-medium text-[var(--mp-text-muted)]"
               >
-                Settings
-              </button>
-              <Link to="/terms" className="transition hover:text-[var(--mp-text)]">
-                Terms
-              </Link>
-              <Link to="/privacy" className="transition hover:text-[var(--mp-text)]">
-                Privacy
-              </Link>
-              <Link to="/dmca" className="transition hover:text-[var(--mp-text)]">
-                DMCA
-              </Link>
-              <Link to="/contact" className="transition hover:text-[var(--mp-text)]">
-                Contact
-              </Link>
-            </nav>
+                <Link to="/" className="transition hover:text-[var(--mp-text)]">
+                  Home
+                </Link>
+                <Link to="/browse" className="transition hover:text-[var(--mp-text)]">
+                  Browse
+                </Link>
+                <Link to="/suggester" className="transition hover:text-[var(--mp-text)]">
+                  Suggester
+                </Link>
+                <Link to="/library" className="transition hover:text-[var(--mp-text)]">
+                  Library
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  className="transition hover:text-[var(--mp-text)]"
+                >
+                  Settings
+                </button>
+                <Link to="/terms" className="transition hover:text-[var(--mp-text)]">
+                  Terms
+                </Link>
+                <Link to="/privacy" className="transition hover:text-[var(--mp-text)]">
+                  Privacy
+                </Link>
+                <Link to="/dmca" className="transition hover:text-[var(--mp-text)]">
+                  DMCA
+                </Link>
+                <Link to="/contact" className="transition hover:text-[var(--mp-text)]">
+                  Contact
+                </Link>
+              </nav>
 
-            <p className="mt-4 max-w-2xl text-[11px] leading-relaxed text-[var(--mp-text-dim)]">
-              Test Project Disclaimer: MangaPulse is a non-commercial technical test site built solely
-              to evaluate an automated indexing &amp; crawler engine. It does not host copyrighted
-              files or promote piracy.
-            </p>
-
-            <div className="mt-4 w-full border-t border-[var(--mp-border)] pt-4 text-xs text-[var(--mp-text-dim)]">
-              © 2026 MangaPulse. All rights reserved.
+              <span className="text-[11px] text-[var(--mp-text-dim)]">© 2026 MangaPoise</span>
             </div>
+
+            <p className="border-t border-[var(--mp-border)]/50 pt-1.5 text-[10px] leading-snug text-[var(--mp-text-dim)]">
+              Test Project Disclaimer: MangaPoise is strictly a non-commercial technical test site
+              evaluating an automated crawler &amp; autopilot engine. It hosts no copyrighted files
+              and does not promote piracy.
+            </p>
           </div>
         </footer>
       )}

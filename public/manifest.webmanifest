@@ -1,6 +1,6 @@
 {
-  "name": "MangaPulse",
-  "short_name": "MangaPulse",
+  "name": "MangaPoise - Only for Manga Fans",
+  "short_name": "MangaPoise",
   "description": "Autopilot multi-site manga, manhwa, and manhua aggregator with Liquid Glass reader.",
   "start_url": "/",
   "display": "standalone",
