@@ -1,12 +1,11 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
-import { Activity, Compass, Sparkles, Wand2 } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext.tsx';
 import { Header } from './components/Header.tsx';
 import { MangaLogo } from './components/MangaLogo.tsx';
 import { MobileBottomNav } from './components/MobileBottomNav.tsx';
 import { SettingsModal } from './components/SettingsModal.tsx';
-import { CrawlerModal } from './components/CrawlerModal.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 
 const BrowsePage = lazy(() =>
@@ -34,7 +33,7 @@ const RouteFallback: React.FC = () => (
 
 const AppShell: React.FC = () => {
   const location = useLocation();
-  const { toast, crawlerStatus, setCrawlerOpen, setSettingsOpen } = useApp();
+  const { toast, setSettingsOpen } = useApp();
   const isReader = location.pathname.startsWith('/read/');
 
   return (
@@ -73,17 +72,15 @@ const AppShell: React.FC = () => {
 
       {!isReader && (
         <footer className="relative z-10 mt-14 border-t border-[var(--mp-border)] liquid-glass">
-          <div className="mx-auto flex max-w-[1440px] flex-col items-center px-4 py-8 text-center sm:px-6">
-            {/* Brand */}
-            <Link to="/" className="inline-flex items-center gap-2.5 group">
-              <MangaLogo size={32} />
-              <span className="text-lg font-extrabold tracking-tight">
+          <div className="mx-auto flex max-w-[1440px] flex-col items-center px-4 py-7 text-center sm:px-6">
+            <Link to="/" className="inline-flex items-center gap-2">
+              <MangaLogo size={28} />
+              <span className="text-base font-extrabold tracking-tight">
                 <span className="text-[var(--mp-text)]">manga</span>
                 <span className="text-[var(--mp-accent)]">pulse</span>
               </span>
             </Link>
 
-            {/* Centered Navigation Links */}
             <nav
               aria-label="Footer navigation"
               className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-medium text-[var(--mp-text-muted)]"
@@ -92,21 +89,14 @@ const AppShell: React.FC = () => {
                 Home
               </Link>
               <Link to="/browse" className="transition hover:text-[var(--mp-text)]">
-                Browse Library
+                Browse
               </Link>
               <Link to="/suggester" className="transition hover:text-[var(--mp-text)]">
-                Next Suggester
+                Suggester
               </Link>
               <Link to="/library" className="transition hover:text-[var(--mp-text)]">
-                My Bookmarks
+                Library
               </Link>
-              <button
-                type="button"
-                onClick={() => setCrawlerOpen(true)}
-                className="transition hover:text-[var(--mp-text)]"
-              >
-                Crawler Status
-              </button>
               <button
                 type="button"
                 onClick={() => setSettingsOpen(true)}
@@ -116,34 +106,8 @@ const AppShell: React.FC = () => {
               </button>
             </nav>
 
-            {/* Centered Action Pills (Inspired by Asura Footer) */}
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-              <Link
-                to="/suggester"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--mp-accent)] px-4 py-2 text-xs font-bold text-white shadow-lg shadow-[var(--mp-accent)]/25 transition hover:brightness-110 active:scale-95"
-              >
-                <Wand2 className="h-3.5 w-3.5" /> Next Manga Suggester
-              </Link>
-              <Link
-                to="/browse"
-                className="inline-flex items-center gap-1.5 rounded-xl liquid-glass-pill px-4 py-2 text-xs font-bold text-[var(--mp-text)] transition hover:border-[var(--mp-accent)]/60"
-              >
-                <Compass className="h-3.5 w-3.5 text-[var(--mp-accent)]" />
-                {(crawlerStatus?.englishReadyCount || crawlerStatus?.totalSeries || 0).toLocaleString()}+
-                English Titles
-              </Link>
-              <button
-                type="button"
-                onClick={() => setCrawlerOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl liquid-glass-pill px-4 py-2 text-xs font-bold text-emerald-400 transition hover:border-emerald-400/50"
-              >
-                <Activity className="h-3.5 w-3.5" /> Autopilot Live
-              </button>
-            </div>
-
-            {/* Bottom Copyright Line */}
-            <div className="mt-6 w-full border-t border-[var(--mp-border)] pt-5 text-xs text-[var(--mp-text-dim)]">
-              © 2026 MangaPulse · Liquid Glass Multi-Site English Manga Reader. All rights reserved.
+            <div className="mt-5 w-full border-t border-[var(--mp-border)] pt-4 text-xs text-[var(--mp-text-dim)]">
+              © 2026 MangaPulse. All rights reserved.
             </div>
           </div>
         </footer>
@@ -152,7 +116,6 @@ const AppShell: React.FC = () => {
       {!isReader && <MobileBottomNav />}
 
       <SettingsModal />
-      <CrawlerModal />
 
       {toast && (
         <div className="fixed bottom-20 md:bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-full liquid-glass-strong px-5 py-2.5 text-xs font-bold text-[var(--mp-text)] shadow-2xl border border-[var(--mp-accent)]/40">

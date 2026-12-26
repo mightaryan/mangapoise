@@ -22,17 +22,6 @@ const GENRE_OPTIONS = [
   'Supernatural',
 ];
 
-const SOURCE_OPTIONS = [
-  ['All', 'All Sites'],
-  ['mangadex', 'MangaDex'],
-  ['weebcentral', 'WeebCentral'],
-  ['asurascans', 'AsuraScans'],
-  ['mangapill', 'MangaPill'],
-  ['anilist', 'AniList'],
-  ['kitsu', 'Kitsu'],
-  ['mangaupdates', 'MangaUpdates'],
-] as const;
-
 export const BrowsePage: React.FC = () => {
   const { settings } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -40,7 +29,6 @@ export const BrowsePage: React.FC = () => {
   const [query, setQuery] = useState(searchParams.get('q') || '');
   const [type, setType] = useState(searchParams.get('type') || 'All');
   const [genre, setGenre] = useState(searchParams.get('genre') || 'All');
-  const [source, setSource] = useState(searchParams.get('source') || 'All');
   const [status, setStatus] = useState(searchParams.get('status') || 'All');
   const [sort, setSort] = useState(searchParams.get('sort') || 'popular');
   const [page, setPage] = useState(Number(searchParams.get('page') || 1));
@@ -54,7 +42,6 @@ export const BrowsePage: React.FC = () => {
     setQuery(searchParams.get('q') || '');
     setType(searchParams.get('type') || 'All');
     setGenre(searchParams.get('genre') || 'All');
-    setSource(searchParams.get('source') || 'All');
     setSort(searchParams.get('sort') || 'popular');
     setPage(Math.max(1, Number(searchParams.get('page') || 1)));
   }, [searchParams]);
@@ -66,7 +53,6 @@ export const BrowsePage: React.FC = () => {
     if (query.trim()) params.set('q', query.trim());
     if (type !== 'All') params.set('type', type);
     if (genre !== 'All') params.set('genre', genre);
-    if (source !== 'All') params.set('source', source);
     if (status !== 'All') params.set('status', status);
     params.set('sort', sort);
     params.set('page', String(page));
@@ -103,7 +89,7 @@ export const BrowsePage: React.FC = () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [query, type, genre, source, status, sort, page, settings.contentFilter, settings.types]);
+  }, [query, type, genre, status, sort, page, settings.contentFilter, settings.types]);
 
   const syncParam = (key: string, val: string) => {
     const next = new URLSearchParams(searchParams);
@@ -122,24 +108,17 @@ export const BrowsePage: React.FC = () => {
 
   return (
     <main className="mx-auto max-w-[1440px] space-y-6 px-3 py-5 sm:px-6 sm:py-7">
-      {/* Filter Header */}
       <section className="rounded-3xl liquid-glass p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="flex items-center gap-2 text-lg sm:text-2xl font-extrabold text-[var(--mp-text)]">
-              <Filter className="h-5 w-5 text-[var(--mp-accent)]" />
-              Browse English Manga Library
-            </h1>
-            <p className="mt-1 text-xs text-[var(--mp-text-muted)]">
-              Aggregated across MangaDex, WeebCentral, AsuraScans, MangaPill, AniList, Kitsu & MangaUpdates
-            </p>
-          </div>
+          <h1 className="flex items-center gap-2 text-lg sm:text-2xl font-extrabold text-[var(--mp-text)]">
+            <Filter className="h-5 w-5 text-[var(--mp-accent)]" />
+            Browse Manga
+          </h1>
           <span className="rounded-full liquid-glass-pill px-3.5 py-1 text-xs font-bold text-[var(--mp-accent)]">
-            {loading ? 'Crawling...' : `${total.toLocaleString()} English titles`}
+            {loading ? 'Loading...' : `${total.toLocaleString()} titles`}
           </span>
         </div>
 
-        {/* Search + Dropdowns */}
         <div className="mt-4 grid gap-3 md:grid-cols-4">
           <div className="relative md:col-span-2">
             <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mp-text-muted)]" />
@@ -151,7 +130,7 @@ export const BrowsePage: React.FC = () => {
                 setPage(1);
                 syncParam('q', e.target.value);
               }}
-              placeholder="Live search across all 7 manga sites..."
+              placeholder="Search manga, manhwa, manhua..."
               className="w-full rounded-xl border border-[var(--mp-border)] bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-[var(--mp-text)] placeholder-[var(--mp-text-dim)] focus:border-[var(--mp-accent)] focus:outline-none"
             />
           </div>
@@ -188,11 +167,7 @@ export const BrowsePage: React.FC = () => {
           </select>
         </div>
 
-        {/* Type + Source + Status Pills */}
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--mp-text-muted)] mr-1">
-            Type:
-          </span>
           {['All', 'Manga', 'Manhwa', 'Manhua', 'Other'].map((t) => (
             <button
               key={t}
@@ -212,30 +187,6 @@ export const BrowsePage: React.FC = () => {
             </button>
           ))}
 
-          <span className="mx-1 hidden h-4 w-px bg-[var(--mp-border)] sm:inline-block" />
-
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--mp-text-muted)] mr-1">
-            Site:
-          </span>
-          {SOURCE_OPTIONS.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                setSource(id);
-                setPage(1);
-                syncParam('source', id);
-              }}
-              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                source === id
-                  ? 'bg-white/20 text-[var(--mp-text)] border border-white/25'
-                  : 'bg-white/[0.04] text-[var(--mp-text-muted)] hover:text-[var(--mp-text)]'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-
           <select
             value={status}
             onChange={(e) => {
@@ -252,7 +203,6 @@ export const BrowsePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Results Grid */}
       {loading ? (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {Array.from({ length: 18 }).map((_, i) => (
@@ -262,9 +212,9 @@ export const BrowsePage: React.FC = () => {
       ) : items.length === 0 ? (
         <div className="rounded-3xl liquid-glass p-12 text-center">
           <Sparkles className="mx-auto h-8 w-8 text-[var(--mp-accent)]" />
-          <h2 className="mt-3 text-lg font-bold">No matching English titles found</h2>
+          <h2 className="mt-3 text-lg font-bold">No matching titles found</h2>
           <p className="mt-1 text-sm text-[var(--mp-text-muted)]">
-            Try clearing a filter or enabling additional Types / Content Ratings in Settings.
+            Try clearing a filter or adjusting your Settings.
           </p>
         </div>
       ) : (

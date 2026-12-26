@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import type { ContentRating, CrawlerStatus, MangaType } from '../../shared/types.ts';
+import type { ContentRating, MangaType } from '../../shared/types.ts';
 import { applyThemeToDocument, type GlassIntensity, type ThemeId, type ThemeMode } from '../lib/themes.ts';
 import { loadPersistedSync, readCacheSnapshot, savePersistedAll } from '../lib/storage.ts';
 
@@ -107,8 +107,6 @@ interface AppContextValue {
   resetSettings: () => void;
   settingsOpen: boolean;
   setSettingsOpen: (v: boolean) => void;
-  crawlerOpen: boolean;
-  setCrawlerOpen: (v: boolean) => void;
   nickname: string;
   setNickname: (name: string) => void;
   bookmarks: Record<string, BookmarkItem>;
@@ -128,8 +126,6 @@ interface AppContextValue {
   commentsBySeries: Record<string, CommentEntry[]>;
   postComment: (seriesId: string, text: string, parentId?: string, authorName?: string) => void;
   voteComment: (seriesId: string, commentId: string, dir: 'up' | 'down') => void;
-  crawlerStatus: CrawlerStatus | null;
-  triggerCrawl: () => Promise<void>;
   toast: string | null;
   showToast: (msg: string) => void;
   installPromptEvent: any;
@@ -177,8 +173,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [settings, setSettings] = useState<UserSettings>(loadSettings);
   const [userData, setUserData] = useState(loadUserData);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [crawlerOpen, setCrawlerOpen] = useState(false);
-  const [crawlerStatus, setCrawlerStatus] = useState<CrawlerStatus | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null);
 
@@ -247,23 +241,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
-
-  useEffect(() => {
-    fetch('/api/crawler/status')
-      .then((r) => r.json())
-      .then((d) => setCrawlerStatus(d))
-      .catch(() => {});
-
-    const es = new EventSource('/api/crawler/stream');
-    es.onmessage = (ev) => {
-      try {
-        setCrawlerStatus(JSON.parse(ev.data));
-      } catch {
-        // Ignore parse glitch
-      }
-    };
-    return () => es.close();
   }, []);
 
   const updateSettings = useCallback((updater: (prev: UserSettings) => UserSettings) => {
@@ -460,16 +437,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, []);
 
-  const triggerCrawl = useCallback(async () => {
-    showToast('Autopilot crawling 2,000+ English titles across all 7 sites...');
-    const res = await fetch('/api/crawler/trigger', { method: 'POST' });
-    if (res.ok) {
-      const data = await res.json();
-      setCrawlerStatus(data);
-      showToast(`Sync complete: ${data.englishReadyCount} English titles ready`);
-    }
-  }, [showToast]);
-
   return (
     <AppContext.Provider
       value={{
@@ -478,8 +445,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         resetSettings,
         settingsOpen,
         setSettingsOpen,
-        crawlerOpen,
-        setCrawlerOpen,
         nickname: userData.nickname || 'Reader',
         setNickname,
         bookmarks: userData.bookmarks || {},
@@ -499,8 +464,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         commentsBySeries: userData.commentsBySeries || {},
         postComment,
         voteComment,
-        crawlerStatus,
-        triggerCrawl,
         toast,
         showToast,
         installPromptEvent,

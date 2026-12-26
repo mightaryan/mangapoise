@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Activity,
   BookMarked,
   Compass,
   Flame,
@@ -18,7 +17,7 @@ import { useApp } from '../context/AppContext.tsx';
 import { MangaLogo } from './MangaLogo.tsx';
 
 export const Header: React.FC = () => {
-  const { setSettingsOpen, setCrawlerOpen, crawlerStatus, bookmarks } = useApp();
+  const { setSettingsOpen, bookmarks } = useApp();
   const navigate = useNavigate();
 
   const [query, setQuery] = useState('');
@@ -90,7 +89,6 @@ export const Header: React.FC = () => {
   };
 
   const bookmarkCount = Object.keys(bookmarks).length;
-  const catalogCount = crawlerStatus?.englishReadyCount || crawlerStatus?.totalSeries || 0;
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--mp-border)] liquid-glass-strong">
@@ -104,7 +102,7 @@ export const Header: React.FC = () => {
           <span className="transition-transform group-hover:scale-105">
             <MangaLogo size={32} />
           </span>
-          <span className="text-[17px] sm:text-[20px] font-extrabold tracking-tight">
+          <span className="text-[18px] sm:text-[20px] font-extrabold tracking-tight">
             <span className="text-[var(--mp-text)]">manga</span>
             <span className="text-[var(--mp-accent)]">pulse</span>
           </span>
@@ -126,7 +124,7 @@ export const Header: React.FC = () => {
                 setQuery(e.target.value);
                 setDropdownOpen(true);
               }}
-              placeholder="Search 2,000+ English manga, manhwa & manhua..."
+              placeholder="Search manga..."
               className="w-full min-w-0 bg-transparent text-sm text-[var(--mp-text)] placeholder-[var(--mp-text-muted)] focus:outline-none"
             />
             {query && (
@@ -155,12 +153,12 @@ export const Header: React.FC = () => {
               {searching && (
                 <div className="flex items-center gap-2 px-3 py-4 text-xs text-[var(--mp-text-muted)]">
                   <Sparkles className="h-4 w-4 animate-spin text-[var(--mp-accent)]" />
-                  Searching across all 7 manga sites...
+                  Searching...
                 </div>
               )}
               {!searching && results.length === 0 && (
                 <div className="px-3 py-4 text-center text-xs text-[var(--mp-text-muted)]">
-                  No results found for "{query}". Press Enter to run deep search.
+                  No results found for "{query}".
                 </div>
               )}
               {!searching &&
@@ -188,9 +186,6 @@ export const Header: React.FC = () => {
                         {item.latestChapter && (
                           <span className="text-[var(--mp-accent)]">{item.latestChapter}</span>
                         )}
-                        <span className="truncate opacity-75">
-                          {item.sources.map((s) => s.sourceName).join(' · ')}
-                        </span>
                       </div>
                     </div>
                   </Link>
@@ -208,9 +203,8 @@ export const Header: React.FC = () => {
           )}
         </div>
 
-        {/* Right Controls */}
+        {/* Minimalistic Right Controls (Fits comfortably on 320px+ mobile & desktop) */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {/* Mobile Search Toggle */}
           <button
             type="button"
             onClick={() => setMobileSearchOpen((o) => !o)}
@@ -220,55 +214,16 @@ export const Header: React.FC = () => {
             {mobileSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
           </button>
 
-          {/* Next Manga Suggester Icon Button (hidden on <420px where it sits in bottom nav; shown sm+ or 420px+) */}
           <Link
             to="/suggester"
             title="Next Manga Suggester"
             aria-label="Next Manga Suggester"
-            className="hidden min-[420px]:flex h-8 sm:h-9 items-center gap-1.5 rounded-full liquid-glass-pill px-2 sm:px-3 text-xs font-bold text-[var(--mp-accent)] transition hover:border-[var(--mp-accent)]/70 hover:bg-[var(--mp-accent-soft)]"
+            className="flex h-8 w-8 sm:h-9 sm:w-auto items-center justify-center gap-1.5 rounded-full liquid-glass-pill sm:px-3 text-xs font-bold text-[var(--mp-accent)] transition hover:border-[var(--mp-accent)]/70 hover:bg-[var(--mp-accent-soft)]"
           >
             <Wand2 className="h-4 w-4" />
-            <span className="hidden xl:inline">Suggest</span>
+            <span className="hidden lg:inline">Suggest</span>
           </Link>
 
-          {/* Autopilot Live Pulse Pill (compact dot on ultra-narrow screens, count badge on 375px+) */}
-          <button
-            type="button"
-            onClick={() => setCrawlerOpen(true)}
-            className="flex h-8 sm:h-9 items-center gap-1.5 rounded-full liquid-glass-pill px-2.5 sm:px-3 text-xs font-semibold text-[var(--mp-text)] transition hover:border-[var(--mp-accent)]/60"
-            title="Autopilot Multi-Site Crawler Status"
-          >
-            <span className="relative flex h-2 w-2 shrink-0">
-              <span
-                className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                  crawlerStatus?.isRunning
-                    ? 'animate-ping bg-sky-400'
-                    : crawlerStatus?.autopilotEnabled
-                      ? 'animate-ping bg-emerald-400'
-                      : 'bg-amber-400'
-                }`}
-              />
-              <span
-                className={`relative inline-flex h-2 w-2 rounded-full ${
-                  crawlerStatus?.isRunning
-                    ? 'bg-sky-400'
-                    : crawlerStatus?.autopilotEnabled
-                      ? 'bg-emerald-400'
-                      : 'bg-amber-400'
-                }`}
-              />
-            </span>
-            <span className="hidden lg:inline">
-              {crawlerStatus?.isRunning ? 'Crawling' : 'Autopilot'}
-            </span>
-            {catalogCount > 0 && (
-              <span className="hidden min-[360px]:inline rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-[var(--mp-text)]">
-                {catalogCount.toLocaleString()}
-              </span>
-            )}
-          </button>
-
-          {/* Hamburger Menu */}
           <div ref={menuRef} className="relative">
             <button
               type="button"
@@ -280,7 +235,7 @@ export const Header: React.FC = () => {
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 top-full mt-2 w-60 rounded-2xl liquid-glass-strong p-2 shadow-2xl">
+              <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl liquid-glass-strong p-2 shadow-2xl">
                 <Link
                   to="/"
                   onClick={() => setMenuOpen(false)}
@@ -300,7 +255,7 @@ export const Header: React.FC = () => {
                   onClick={() => setMenuOpen(false)}
                   className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium hover:bg-[var(--mp-surface-hover)]"
                 >
-                  <Compass className="h-4 w-4 text-[var(--mp-accent)]" /> Browse 2,000+ English
+                  <Compass className="h-4 w-4 text-[var(--mp-accent)]" /> Browse
                 </Link>
                 <Link
                   to="/browse?sort=latest"
@@ -315,7 +270,7 @@ export const Header: React.FC = () => {
                   className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium hover:bg-[var(--mp-surface-hover)]"
                 >
                   <span className="flex items-center gap-2.5">
-                    <BookMarked className="h-4 w-4 text-emerald-400" /> Library & History
+                    <BookMarked className="h-4 w-4 text-emerald-400" /> Library
                   </span>
                   {bookmarkCount > 0 && (
                     <span className="rounded-full bg-[var(--mp-accent-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--mp-accent)]">
@@ -323,26 +278,6 @@ export const Header: React.FC = () => {
                     </span>
                   )}
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setCrawlerOpen(true);
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-[var(--mp-surface-hover)]"
-                >
-                  <Activity className="h-4 w-4 text-sky-400" /> Autopilot Crawler
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setSettingsOpen(true);
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-[var(--mp-surface-hover)] sm:hidden"
-                >
-                  <Settings className="h-4 w-4 text-[var(--mp-text-muted)]" /> Settings & Themes
-                </button>
                 <div className="my-1.5 border-t border-[var(--mp-border)]" />
                 <div className="grid grid-cols-2 gap-1 px-1 pb-1">
                   {(['Manga', 'Manhwa', 'Manhua', 'Other'] as const).map((t) => (
@@ -360,17 +295,15 @@ export const Header: React.FC = () => {
             )}
           </div>
 
-          {/* Settings Gear (sm+ in header; also pinned in Mobile Bottom Nav & Menu on small phones) */}
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="hidden sm:flex h-9 w-9 items-center justify-center rounded-full liquid-glass-pill text-[var(--mp-text)] transition hover:bg-[var(--mp-surface-hover)]"
+            className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full liquid-glass-pill text-[var(--mp-text)] transition hover:bg-[var(--mp-surface-hover)]"
             aria-label="Settings"
           >
             <Settings className="h-4 w-4" />
           </button>
 
-          {/* Direct Library CTA */}
           <Link
             to="/library"
             className="hidden sm:flex items-center gap-1.5 rounded-full bg-[var(--mp-accent)] px-4 py-1.5 text-xs sm:text-sm font-semibold text-white shadow-md shadow-[var(--mp-accent)]/25 transition hover:brightness-110 active:scale-[0.98]"
@@ -386,7 +319,7 @@ export const Header: React.FC = () => {
         </div>
       </div>
 
-      {/* Expandable Mobile App Search Bar */}
+      {/* Expandable Mobile Search Bar */}
       {mobileSearchOpen && (
         <div className="border-t border-[var(--mp-border)] px-3 py-2.5 md:hidden">
           <form
@@ -399,7 +332,7 @@ export const Header: React.FC = () => {
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search English manga, manhwa..."
+              placeholder="Search manga..."
               className="w-full min-w-0 bg-transparent text-sm text-[var(--mp-text)] placeholder-[var(--mp-text-muted)] focus:outline-none"
             />
             <button

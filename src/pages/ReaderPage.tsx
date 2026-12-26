@@ -278,11 +278,6 @@ export const ReaderPage: React.FC = () => {
               </div>
               <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-slate-300 whitespace-nowrap overflow-hidden">
                 <span className="shrink-0 font-semibold">Ch. {currentChapter?.chapter || '?'}</span>
-                {sourceName && (
-                  <span className="truncate rounded bg-[var(--mp-accent)]/30 px-1.5 py-0 text-[9px] sm:text-[10px] font-bold text-sky-200">
-                    {sourceName}
-                  </span>
-                )}
               </div>
             </div>
           </div>
@@ -310,7 +305,7 @@ export const ReaderPage: React.FC = () => {
             >
               {orderedChapters.map((c) => (
                 <option key={c.id} value={c.id} className="bg-[#121622] text-white">
-                  Ch. {c.chapter} ({c.sourceName})
+                  Ch. {c.chapter}
                 </option>
               ))}
             </select>
@@ -469,14 +464,14 @@ export const ReaderPage: React.FC = () => {
         {loading ? (
           <div className="flex flex-col items-center gap-3 py-32 text-sm text-slate-300">
             <Sparkles className="h-8 w-8 animate-spin text-[var(--mp-accent)]" />
-            <span>Loading pages from {sourceName || 'mirror'}...</span>
+            <span>Loading chapter pages...</span>
           </div>
         ) : pages.length === 0 ? (
           <div className="mx-4 max-w-md rounded-3xl liquid-glass p-8 text-center">
             <h2 className="text-lg font-bold text-white">Chapter pages unavailable</h2>
             <p className="mt-2 text-xs text-slate-300">
-              Tried {sourceName || 'primary'} and available mirrors for this chapter. Switch to
-              another mirror or retry below.
+              Could not load pages for this chapter right now. Try another mirror or return to the
+              series.
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               {chapters
@@ -486,14 +481,14 @@ export const ReaderPage: React.FC = () => {
                     currentChapter &&
                     Math.abs(c.chapterNum - currentChapter.chapterNum) < 0.01
                 )
-                .map((alt) => (
+                .map((alt, idx) => (
                   <button
                     key={alt.id}
                     type="button"
                     onClick={() => goChapter(alt)}
                     className="rounded-full bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20"
                   >
-                    Try {alt.sourceName}
+                    Try Mirror {idx + 1}
                   </button>
                 ))}
               <Link

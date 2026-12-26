@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, Layers, Star } from 'lucide-react';
+import { Bookmark, Star } from 'lucide-react';
 import type { UnifiedSeries } from '../../shared/types.ts';
 import { useApp } from '../context/AppContext.tsx';
 import { formatRelativeTime } from '../lib/time.ts';
@@ -52,28 +52,17 @@ export const MangaCard: React.FC<Props> = ({ series }) => {
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
 
-        <div className="absolute left-2 top-2 flex items-center gap-1.5">
+        <div className="absolute left-2 top-2">
           <span className="rounded-md bg-black/65 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-md border border-white/15">
             {series.type}
           </span>
         </div>
 
-        <div className="absolute right-2 top-2 flex items-center gap-1">
-          {series.sources.length > 1 && (
-            <span
-              title={`Crawled from ${series.sources.map((s) => s.sourceName).join(', ')}`}
-              className="flex items-center gap-0.5 rounded-md bg-black/65 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300 opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100 border border-white/15"
-            >
-              <Layers className="h-2.5 w-2.5" />
-              {series.sources.length}
-            </span>
-          )}
-          {isBookmarked && (
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--mp-accent)] text-white shadow">
-              <Bookmark className="h-3 w-3 fill-current" />
-            </span>
-          )}
-        </div>
+        {isBookmarked && (
+          <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-md bg-[var(--mp-accent)] text-white shadow">
+            <Bookmark className="h-3 w-3 fill-current" />
+          </span>
+        )}
 
         {progress && (
           <div className="absolute bottom-2 left-2 right-2">

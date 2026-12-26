@@ -39,7 +39,7 @@ function buildFilterQuery(settings: ReturnType<typeof useApp>['settings']) {
 }
 
 export const HomePage: React.FC = () => {
-  const { settings, crawlerStatus, bookmarks, history, showToast } = useApp();
+  const { settings, bookmarks, history, showToast } = useApp();
   const [feed, setFeed] = useState<HomeFeedResponse | null>(null);
   const [suggestions, setSuggestions] = useState<SuggestionMatch[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,7 +74,7 @@ export const HomePage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [filterQs, crawlerStatus?.totalSeries, crawlerStatus?.cycleCount]);
+  }, [filterQs]);
 
   // Personalized Next Manga Suggestions preview based on user's Library & History
   useEffect(() => {
@@ -102,7 +102,7 @@ export const HomePage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [bookmarks, history, settings.contentFilter, crawlerStatus?.totalSeries]);
+  }, [bookmarks, history, settings.contentFilter]);
 
   // 12 items per page divides evenly into 2, 3, 4, and 6 columns — zero empty black slots at any screen size!
   const sliceTwelve = (list: UnifiedSeries[], page: number) => {
@@ -440,7 +440,7 @@ export const HomePage: React.FC = () => {
               to="/browse?sort=latest"
               className="rounded-full liquid-glass-pill px-6 py-2.5 text-xs font-bold text-[var(--mp-text)] transition hover:border-[var(--mp-accent)] hover:text-[var(--mp-accent)]"
             >
-              Browse All Crawled Updates →
+              Browse Latest Updates →
             </Link>
           </div>
         </section>

@@ -9,11 +9,9 @@ import {
   ChevronRight,
   ChevronUp,
   Copy,
-  ExternalLink,
   Globe,
   ListPlus,
   MessageSquare,
-  RefreshCw,
   Search,
   Star,
   ThumbsDown,
@@ -99,16 +97,14 @@ export const SeriesPage: React.FC = () => {
 
   const [data, setData] = useState<SeriesDetailPayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
 
   const [showAltTitles, setShowAltTitles] = useState(false);
   const [showFullDesc, setShowFullDesc] = useState(false);
-  const [showAllTags, setShowAllTags] = useState(false);
+  const [showExtraMeta, setShowExtraMeta] = useState(false);
   const [rateOpen, setRateOpen] = useState(false);
 
   // Chapter filters & pagination
   const [langFilter, setLangFilter] = useState('All');
-  const [sourceFilter, setSourceFilter] = useState('All');
   const [chQuery, setChQuery] = useState('');
   const [sortDesc, setSortDesc] = useState(true);
   const [chPage, setChPage] = useState(1);
@@ -123,14 +119,11 @@ export const SeriesPage: React.FC = () => {
   const [replyText, setReplyText] = useState('');
   const [commentSort, setCommentSort] = useState<'Newest' | 'Top'>('Newest');
 
-  const fetchDetail = async (isRefresh = false) => {
+  const fetchDetail = async () => {
     if (!id) return;
-    if (isRefresh) setRefreshing(true);
-    else setLoading(true);
+    setLoading(true);
     try {
-      const res = await fetch(
-        `/api/series/${encodeURIComponent(id)}${isRefresh ? '?refresh=true' : ''}`
-      );
+      const res = await fetch(`/api/series/${encodeURIComponent(id)}`);
       if (!res.ok) {
         setData(null);
       } else {
@@ -139,16 +132,14 @@ export const SeriesPage: React.FC = () => {
       }
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   };
 
   useEffect(() => {
     setChPage(1);
     setLangFilter('All');
-    setSourceFilter('All');
     setChQuery('');
-    void fetchDetail(false);
+    void fetchDetail();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [id]);
 
@@ -161,24 +152,17 @@ export const SeriesPage: React.FC = () => {
     return [...map.entries()];
   }, [chapters]);
 
-  const availableSources = useMemo(() => {
-    const set = new Set<string>();
-    for (const c of chapters) set.add(c.sourceName);
-    return [...set];
-  }, [chapters]);
-
   const filteredChapters = useMemo(() => {
     const q = chQuery.trim().toLowerCase();
     const list = chapters.filter((c) => {
       if (langFilter !== 'All' && c.lang !== langFilter) return false;
-      if (sourceFilter !== 'All' && c.sourceName !== sourceFilter) return false;
       if (q && !c.chapter.toLowerCase().includes(q) && !(c.title || '').toLowerCase().includes(q)) {
         return false;
       }
       return true;
     });
     return sortDesc ? list : [...list].reverse();
-  }, [chapters, langFilter, sourceFilter, chQuery, sortDesc]);
+  }, [chapters, langFilter, chQuery, sortDesc]);
 
   const totalChPages = Math.max(1, Math.ceil(filteredChapters.length / CHAPTERS_PER_PAGE));
   const pagedChapters = filteredChapters.slice(
@@ -236,8 +220,7 @@ export const SeriesPage: React.FC = () => {
       : Date.parse(b.createdAt) - Date.parse(a.createdAt)
   );
 
-  const visibleTags = showAllTags ? series.tags : series.tags.slice(0, 8);
-  const hiddenTagCount = Math.max(0, series.tags.length - 8);
+  const extraThemesAndTags = [...series.themes, ...series.tags];
 
   const recList = data?.recommended || [];
   const visibleRecs = recList.slice(recOffset, recOffset + 6);
@@ -256,21 +239,13 @@ export const SeriesPage: React.FC = () => {
 
       <main className="relative mx-auto max-w-[1440px] space-y-8 px-3 py-5 sm:px-6 sm:py-6 overflow-x-clip">
         {/* Breadcrumb */}
-        <div className="flex items-center justify-between">
+        <div>
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--mp-text-muted)] transition hover:text-[var(--mp-text)]"
           >
             <ChevronLeft className="h-3.5 w-3.5" /> Home
           </Link>
-          <button
-            type="button"
-            onClick={() => fetchDetail(true)}
-            className="inline-flex items-center gap-1.5 rounded-full liquid-glass-pill px-3 py-1 text-xs font-semibold text-[var(--mp-text-muted)] hover:text-[var(--mp-text)]"
-          >
-            <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin text-[var(--mp-accent)]' : ''}`} />
-            Sync Mirrors
-          </button>
         </div>
 
         {/* Hero Section (Matching Screenshot 8) */}
@@ -534,94 +509,58 @@ export const SeriesPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Sidebar Metadata (Genres, Themes, Tags, Trackers & Sources) */}
-          <aside className="min-w-0 lg:col-span-4 space-y-5 rounded-3xl liquid-glass p-5 h-fit">
-            {series.genres.length > 0 && (
-              <div>
-                <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--mp-text-muted)]">
-                  Genres
-                </h3>
-                <div className="flex flex-wrap gap-1.5">
-                  {series.genres.map((g) => (
-                    <Link
-                      key={g}
-                      to={`/browse?genre=${encodeURIComponent(g)}`}
-                      className="rounded-lg bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-[var(--mp-text)] transition hover:bg-[var(--mp-accent-soft)] hover:text-[var(--mp-accent)]"
-                    >
-                      {g}
-                    </Link>
-                  ))}
+          {/* Right Sidebar Metadata (Minimalistic: Genres + Collapsible Themes & Tags) */}
+          {(series.genres.length > 0 || extraThemesAndTags.length > 0) && (
+            <aside className="min-w-0 lg:col-span-4 space-y-4 rounded-3xl liquid-glass p-4 sm:p-5 h-fit">
+              {series.genres.length > 0 && (
+                <div>
+                  <h3 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--mp-text-muted)]">
+                    Genres
+                  </h3>
+                  <div className="flex flex-wrap gap-1.5">
+                    {series.genres.slice(0, 8).map((g) => (
+                      <Link
+                        key={g}
+                        to={`/browse?genre=${encodeURIComponent(g)}`}
+                        className="rounded-lg bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-[var(--mp-text)] transition hover:bg-[var(--mp-accent-soft)] hover:text-[var(--mp-accent)]"
+                      >
+                        {g}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {series.themes.length > 0 && (
-              <div>
-                <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--mp-text-muted)]">
-                  Themes
-                </h3>
-                <div className="flex flex-wrap gap-1.5">
-                  {series.themes.map((t) => (
-                    <Link
-                      key={t}
-                      to={`/browse?genre=${encodeURIComponent(t)}`}
-                      className="rounded-lg bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-[var(--mp-text)] transition hover:bg-[var(--mp-accent-soft)] hover:text-[var(--mp-accent)]"
-                    >
-                      {t}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {series.tags.length > 0 && (
-              <div>
-                <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--mp-text-muted)]">
-                  Tags
-                </h3>
-                <div className="flex flex-wrap gap-1.5">
-                  {visibleTags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-lg bg-white/[0.05] px-2.5 py-1 text-xs text-[var(--mp-text-muted)]"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                  {hiddenTagCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAllTags((v) => !v)}
-                      className="rounded-lg bg-white/[0.08] px-2.5 py-1 text-xs font-semibold text-[var(--mp-accent)]"
-                    >
-                      {showAllTags ? 'Less' : `+${hiddenTagCount} more`}
-                    </button>
+              {extraThemesAndTags.length > 0 && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setShowExtraMeta((v) => !v)}
+                    className="flex w-full items-center justify-between text-xs font-semibold text-[var(--mp-text-muted)] hover:text-[var(--mp-text)]"
+                  >
+                    <span>Themes & Tags ({extraThemesAndTags.length})</span>
+                    {showExtraMeta ? (
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                  {showExtraMeta && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {extraThemesAndTags.slice(0, 18).map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-lg bg-white/[0.05] px-2 py-0.5 text-[11px] text-[var(--mp-text-muted)]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
                   )}
                 </div>
-              </div>
-            )}
-
-            {/* Trackers & Crawled Sites */}
-            <div>
-              <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--mp-text-muted)]">
-                Crawled Sites & Trackers
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {Object.entries(series.trackerUrls).map(([label, url]) => (
-                  <a
-                    key={label}
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-white/[0.07] px-3 py-1.5 text-xs font-bold text-[var(--mp-text)] transition hover:bg-[var(--mp-accent-soft)] hover:text-[var(--mp-accent)]"
-                  >
-                    <span>{label}</span>
-                    <ExternalLink className="h-3 w-3 opacity-70" />
-                  </a>
-                ))}
-              </div>
-            </div>
-          </aside>
+              )}
+            </aside>
+          )}
         </section>
 
         {/* Lower Split: Chapters + Comments (Left) | Recommended + Collections (Right) */}
@@ -639,41 +578,27 @@ export const SeriesPage: React.FC = () => {
                 </h2>
               </div>
 
-              {/* Filters Row matching Screenshot 8 */}
+              {/* Filters Row (Minimalistic) */}
               <div className="mt-4 flex flex-wrap items-center gap-2.5">
-                <select
-                  value={langFilter}
-                  onChange={(e) => {
-                    setLangFilter(e.target.value);
-                    setChPage(1);
-                  }}
-                  className="rounded-full liquid-glass-pill px-3.5 py-1.5 text-xs font-semibold text-[var(--mp-text)] focus:outline-none"
-                >
-                  <option value="All" className="bg-[#141a26] text-white">All languages</option>
-                  {availableLangs.map(([code, name]) => (
-                    <option key={code} value={code} className="bg-[#141a26] text-white">
-                      {getLangFlag(code)} {name}
-                    </option>
-                  ))}
-                </select>
+                {availableLangs.length > 1 && (
+                  <select
+                    value={langFilter}
+                    onChange={(e) => {
+                      setLangFilter(e.target.value);
+                      setChPage(1);
+                    }}
+                    className="rounded-full liquid-glass-pill px-3.5 py-1.5 text-xs font-semibold text-[var(--mp-text)] focus:outline-none"
+                  >
+                    <option value="All" className="bg-[#141a26] text-white">All languages</option>
+                    {availableLangs.map(([code, name]) => (
+                      <option key={code} value={code} className="bg-[#141a26] text-white">
+                        {getLangFlag(code)} {name}
+                      </option>
+                    ))}
+                  </select>
+                )}
 
-                <select
-                  value={sourceFilter}
-                  onChange={(e) => {
-                    setSourceFilter(e.target.value);
-                    setChPage(1);
-                  }}
-                  className="rounded-full liquid-glass-pill px-3.5 py-1.5 text-xs font-semibold text-[var(--mp-text)] focus:outline-none"
-                >
-                  <option value="All" className="bg-[#141a26] text-white">All sources</option>
-                  {availableSources.map((src) => (
-                    <option key={src} value={src} className="bg-[#141a26] text-white">
-                      {src}
-                    </option>
-                  ))}
-                </select>
-
-                <div className="relative ml-auto flex-1 max-w-[200px]">
+                <div className="relative flex-1 max-w-[220px]">
                   <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--mp-text-muted)]" />
                   <input
                     type="text"
@@ -690,7 +615,7 @@ export const SeriesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSortDesc((s) => !s)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full liquid-glass-pill text-[var(--mp-text-muted)] hover:text-[var(--mp-text)]"
+                  className="ml-auto flex h-8 w-8 items-center justify-center rounded-full liquid-glass-pill text-[var(--mp-text-muted)] hover:text-[var(--mp-text)]"
                   title={sortDesc ? 'Newest first' : 'Oldest first'}
                 >
                   <ArrowDownUp className="h-3.5 w-3.5" />
@@ -701,7 +626,7 @@ export const SeriesPage: React.FC = () => {
               <div className="mt-4 space-y-2">
                 {pagedChapters.length === 0 ? (
                   <div className="rounded-2xl border border-[var(--mp-border)] bg-white/[0.02] p-8 text-center text-sm text-[var(--mp-text-muted)]">
-                    No chapters found for these filters. Try switching source/language or click Sync Mirrors above.
+                    No chapters found for this filter.
                   </div>
                 ) : (
                   pagedChapters.map((ch) => {
@@ -730,9 +655,6 @@ export const SeriesPage: React.FC = () => {
                               — {ch.title}
                             </span>
                           )}
-                          <span className="rounded-md bg-[var(--mp-accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--mp-accent)]">
-                            {ch.sourceName}
-                          </span>
                         </Link>
                         <div className="flex shrink-0 items-center gap-3">
                           <span className="text-xs text-[var(--mp-text-muted)]">
