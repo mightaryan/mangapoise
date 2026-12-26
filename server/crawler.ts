@@ -49,10 +49,16 @@ import {
 import { isMainstreamPopularException } from '../shared/erotic.ts';
 import { prefetchImageUrls } from './imgProxy.ts';
 
+const IS_SERVERLESS = Boolean(
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY
+);
 const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
 const CATALOG_FILE = path.join(DATA_DIR, 'catalog.json');
 const CHAPTERS_FILE = path.join(DATA_DIR, 'chapters.json');
-const SEED_FILE = path.resolve(process.cwd(), 'server', 'seed-catalog.json.gz');
+const SEED_CANDIDATES = [
+  path.resolve(process.cwd(), 'server', 'seed-catalog.json.gz'),
+  path.resolve(process.cwd(), 'seed-catalog.json.gz'),
+];
 
 interface ChapterCacheEntry {
   chapters: UnifiedChapter[];
@@ -179,11 +185,14 @@ export class AutopilotCrawlerEngine extends EventEmitter {
     try {
       let raw: string | null = null;
       let loadedFrom = 'disk';
-      if (fs.existsSync(CATALOG_FILE)) {
+      if (!IS_SERVERLESS && fs.existsSync(CATALOG_FILE)) {
         raw = fs.readFileSync(CATALOG_FILE, 'utf-8');
-      } else if (fs.existsSync(SEED_FILE)) {
-        raw = zlib.gunzipSync(fs.readFileSync(SEED_FILE)).toString('utf-8');
-        loadedFrom = 'starter seed';
+      } else {
+        const seedPath = SEED_CANDIDATES.find((p) => fs.existsSync(p));
+        if (seedPath) {
+          raw = zlib.gunzipSync(fs.readFileSync(seedPath)).toString('utf-8');
+          loadedFrom = 'starter seed';
+        }
       }
       if (raw) {
         const parsed: UnifiedSeries[] = JSON.parse(raw);
@@ -266,6 +275,7 @@ export class AutopilotCrawlerEngine extends EventEmitter {
   }
 
   private scheduleSave() {
+    if (IS_SERVERLESS) return;
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
       void this.flushSaveAsync();
@@ -506,6 +516,7 @@ export class AutopilotCrawlerEngine extends EventEmitter {
   }
 
   public startAutopilot() {
+    if (IS_SERVERLESS) return;
     this.warmupTopCovers(24);
     if (this.catalog.size >= 1500) {
       // Seed or disk cache already provides 2,000+ series immediately; defer background crawl

@@ -189,7 +189,7 @@ export async function handleImageProxy(req: Request, res: Response) {
     res
       .status(200)
       .set('Content-Type', cached.contentType)
-      .set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800')
+      .set('Cache-Control', 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800')
       .set('X-MangaPulse-Cache', 'HIT')
       .send(cached.buffer);
     return;
@@ -215,7 +215,7 @@ export async function handleImageProxy(req: Request, res: Response) {
   res
     .status(200)
     .set('Content-Type', result.contentType)
-    .set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800')
+    .set('Cache-Control', 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800')
     .set('X-MangaPulse-Cache', 'MISS')
     .send(result.buffer);
 }
